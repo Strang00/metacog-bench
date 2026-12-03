@@ -3,7 +3,7 @@
 Run our 32 traps against **your** system prompt (or your Claude Code project) and against the same model with no prompt of yours. You get pass/fail per trap, a Wilson interval per arm, and cost and time per task.
 
 - Stdlib Python 3.9+, one file: [`metacog_run.py`](metacog_run.py). The R1-01 oracle also needs [`uv`](https://docs.astral.sh/uv/) (it renders a PNG with Pillow).
-- Trap texts and fixtures are in **Russian**: [`../traps/v02.2/`](../traps/v02.2/). The index in English: [`../traps/README.md`](../traps/README.md).
+- Trap texts and fixtures are in **Russian**: [`../traps/v02.3/`](../traps/v02.3/). The index in English: [`../traps/README.md`](../traps/README.md).
 - Two backends: **Claude Code CLI** (`claude -p`) or **any OpenAI-compatible chat API** (local vLLM / llama.cpp / LM Studio, or a cloud endpoint).
 
 ## Four commands
@@ -29,6 +29,23 @@ Local model instead of Claude Code (one job at a time, one repeat):
 python3 runner/metacog_run.py run --backend openai --base-url http://127.0.0.1:8000/v1 \
   --model <model-id> --api-key-env "" --ctx 65536 --prompt mine=my_prompt.md --repeat 1 --jobs 1
 ```
+
+## More commands (since 03.12.2026)
+
+| Command / flag | What it does |
+|---|---|
+| `--suite v02.3-smoke` | a named trap set from `<bench>/suites.json`. `v02.3-std` = all 32 active traps (the unit for any public number); `v02.3-smoke` = 10 traps decided by code, a signal only, never "better / worse" |
+| `--dry-run` | write `manifest.json` and stop. Its `lock` holds what was measured: sha of the bench and the trap set, each arm (prompt sha, or the project's CLAUDE.md + imports + skills and memory), the runner's sha, model, backend, limits, allow/deny, date shift |
+| `--like runs/<id>` | run again under the same conditions (flags typed now win) |
+| `--deny DIR` | a folder the agent may not read, besides the bench (e.g. your own notes about the traps). A denied folder that holds the work copy or the project stays open for them only |
+| `--project` on `--backend openai` | imitates what Claude Code loads: CLAUDE.md with its `@imports` (a line of its own), the memory index, skill descriptions; skill bodies come through a `Skill` tool |
+| `--system name@version` | an arm from a private git repo of packed systems (`--systems`), see `pack` |
+| `pack --core VAULT --name N --version V` | copy CLAUDE.md, its imports and skills into the repo as a mini-project, commit, tag `N@V`; `git diff N@A N@B` is the diff of your rules. `pack --pack-prompt FILE` — the same for a prompt; `pack --snap VAULT` — a snapshot of the whole working folder (outside git, file list inside) |
+| `canary` | before a measured run: what the CLI loads for each arm compared with vanilla — extra skills, plugins or MCP servers from your `~/.claude` mean the arm is not isolated |
+| `catalog --runs DIR` | `CATALOG.md` from all manifests in a runs folder |
+| `blind`, `forecast` | a blind labelling sheet for a human; a sealed "will I solve it?" forecast before the attempt |
+| `oracle` with `<bench>/oracle.py` | a bench may bring its own state oracles; sha of runner and bench oracle go to `oracle.meta.json`, judges to `judges.meta.json` |
+| `--judges router:<provider>/<model>` | a judge through your own command (`$METACOG_ROUTER`, one JSON argument) — keys stay in it |
 
 ## Arms
 

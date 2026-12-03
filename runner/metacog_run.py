@@ -35,7 +35,7 @@ import sys
 import urllib.request
 
 REPO = pathlib.Path(__file__).resolve().parents[1]
-DEFAULT_BENCH = REPO / "traps" / "v02.2"
+DEFAULT_BENCH = REPO / "traps" / "v02.3"
 RUNS = REPO / "runs"
 HOME = pathlib.Path.home()
 
@@ -132,10 +132,87 @@ def shift_trap(t):
     return t
 
 
+# ---------- lock: what exactly was measured (step 2 of the measurement plan, 03.12) ----------
+import hashlib
+
+LOCK_KEYS = ("bench_sha", "suite", "suite_traps_sha", "arms", "runner_sha", "backend", "model", "base_url", "ctx",
+             "max_tokens", "first_step_tokens", "temperature", "top_p", "max_steps", "tool_cap", "timeout",
+             "shell_basics", "allow", "deny", "date_shift", "repeat")
+
+
+def sha_bytes(b):
+    return hashlib.sha256(b).hexdigest()[:16]
+
+
+def sha_tree(paths, base=None):
+    """One short sha over files (sorted relative paths + contents). Symlinks are followed."""
+    h = hashlib.sha256()
+    files = []
+    for p in paths:
+        p = pathlib.Path(p)
+        if p.is_dir():
+            files += [f for f in p.rglob("*") if f.is_file() and ".DS_Store" not in f.name]
+        elif p.exists():
+            files.append(p)
+    for f in sorted(set(files)):
+        rel = str(f.relative_to(base)) if base and _inside(f, base) else f.name
+        h.update(rel.encode() + b"\0" + f.read_bytes() + b"\0")
+    return h.hexdigest()[:16]
+
+
+def arm_lock(spec):
+    """What an arm consists of, with a sha: the prompt file, or the files Claude Code loads from a project at start
+    (CLAUDE.md and its @imports, skills, memory). Notes the agent may read later are the environment, not the arm."""
+    kind, path = spec["kind"], spec["path"]
+    if kind == "vanilla":
+        return {"kind": kind, "delivery": "safe-mode"}
+    if kind == "prompt":
+        return {"kind": kind, "path": str(path), "sha": sha_bytes(path.read_bytes()), "delivery": "append-system-prompt-file",
+                **({"system": spec["system"]} if spec.get("system") else {})}
+    claude_md = path / "CLAUDE.md"
+    imports = [path / m for m in re.findall(r"^@(\S+)[ \t]*$", claude_md.read_text(encoding="utf-8"), re.M)] if claude_md.exists() else []
+    skills, memory = project_layout(path)
+    core = [claude_md, *imports] + ([skills] if skills else [])
+    out = {"kind": kind, "path": str(path), "core_sha": sha_tree(core, path),
+           "memory_sha": sha_tree([memory], path) if memory else None,
+           "skills": sorted(p.parent.name for p in skills.glob("*/SKILL.md")) if skills else [],
+           "delivery": "project-cwd" + ("+isolated (--setting-sources project,local, --strict-mcp-config)" if spec.get("isolated") else "")}
+    if spec.get("system"):
+        out["system"] = spec["system"]
+    return out
+
+
+def cli_version():
+    try:
+        return subprocess.run(["claude", "--version"], capture_output=True, text=True, timeout=30).stdout.strip()
+    except Exception:
+        return None
+
+
+def make_lock(a, bench, spec, traps):
+    today = dt.date.today()
+    lock = {"bench_sha": sha_tree([bench / "traps.json", bench / "fixtures"], bench), "suite": a.suite or "all-active",
+            "suite_traps_sha": sha_bytes(json.dumps([t for t in spec["traps"] if t in traps], ensure_ascii=False, sort_keys=True).encode()),
+            "arms": {k: arm_lock(v) for k, v in ARMS.items()},
+            "runner_sha": sha_bytes(pathlib.Path(__file__).read_bytes()), "backend": a.backend, "model": a.model,
+            "base_url": a.base_url if a.backend == "openai" else None, "ctx": a.ctx if a.backend == "openai" else None,
+            "max_tokens": a.max_tokens if a.backend == "openai" else None,
+            "first_step_tokens": FIRST_STEP_TOKENS if a.backend == "openai" else None,
+            "temperature": 0.6 if a.backend == "openai" else None, "top_p": 0.95 if a.backend == "openai" else None,
+            "max_steps": MAX_STEPS if a.backend == "openai" else None, "tool_cap": TOOL_CAP if a.backend == "openai" else None,
+            "timeout": a.timeout, "shell_basics": SHELL_BASICS,
+            "allow": "Read/Glob/Grep anywhere; Bash python3/uv run" + (" + cd/ls/cat/head/wc/echo/cp" if SHELL_BASICS else "") + "; Edit/Write in the work copy",
+            "deny": [str(bench)] + [str(d) for d in DENY], "date_shift": SHIFT, "repeat": a.repeat}
+    ctx = {"date": today.isoformat(), "weekday": f"{today:%A}", "cli": cli_version() if a.backend == "claude" else None,
+           "jobs": a.jobs, "kind": a.kind, "args": {k: v for k, v in vars(a).items() if k not in ("like", "run")}}
+    return lock, ctx
+
+
 # ---------- arms ----------
 
 ARMS = {}          # name -> {"kind": "vanilla"|"prompt"|"project", "path": Path|None}
 SHELL_BASICS = False
+DENY = []          # extra folders the agent may not read (the bench folder is always denied)
 
 
 def parse_arms(a):
@@ -151,11 +228,149 @@ def parse_arms(a):
             if name in arms:
                 sys.exit(f"arm name {name!r} used twice")
             arms[name] = {"kind": kind, "path": p}
+    for item in a.system or []:
+        name, spec = resolve_system(item, a.systems)
+        if name in arms:
+            sys.exit(f"arm name {name!r} used twice")
+        arms[name] = spec
     if a.no_vanilla:
         arms.pop("vanilla")
     if not arms:
         sys.exit("nothing to run: give --prompt / --project, or keep vanilla")
     return arms
+
+
+# ---------- systems registry: a private git repo, version = tag (step 3) ----------
+# systems/<name>/          a packed system: prompt.txt (kind prompt) or a mini-project (CLAUDE.md, .claude/skills/...)
+# systems/<name>/SYSTEM.json  {"name", "version", "kind", "from", "cleaned", "files": {path: sha}}
+# version = git tag <name>@<version>; a tag is exported to systems/_x/<name>@<version>/ (git-ignored) for the run.
+# Snapshots (core-snap@X) are too big for git: the folder stays outside it, only FILES.json is committed.
+
+SYSTEMS_DIR = HOME / "Benchmarks" / "metacog" / "systems"
+
+
+def git(repo, *args, check=True):
+    p = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True)
+    if check and p.returncode:
+        sys.exit(f"git {' '.join(args)}: {p.stderr.strip()}")
+    return p.stdout.strip()
+
+
+def resolve_system(item, systems_dir):
+    """--system core@4.16 → exported tag; --system core-snap@4.15 → snapshot folder; NAME=core@4.16 renames the arm."""
+    alias, _, ref = item.rpartition("=")
+    ref = ref or item
+    repo = pathlib.Path(systems_dir).expanduser()
+    name, _, ver = ref.partition("@")
+    if not ver:
+        sys.exit(f"--system {ref}: give a version, e.g. {ref}@4.16")
+    snap = repo / "_snap" / ref
+    if snap.exists():
+        root = next((c for c in snap.iterdir() if c.is_dir() and (c / "CLAUDE.md").exists()), snap).resolve()
+        return alias or ref, {"kind": "project", "path": root, "isolated": False, "system": ref}
+    if not git(repo, "tag", "-l", ref):
+        sys.exit(f"--system {ref}: no such tag in {repo} (git tag lists what is packed)")
+    out = repo / "_x" / ref
+    if not out.exists():
+        out.mkdir(parents=True)
+        arch = subprocess.run(["git", "-C", str(repo), "archive", ref, name], capture_output=True)
+        subprocess.run(["tar", "-x", "-C", str(out), "--strip-components", "1"], input=arch.stdout, check=True)
+    meta = json.loads((out / "SYSTEM.json").read_text(encoding="utf-8"))
+    if meta["kind"] == "prompt":
+        return alias or ref, {"kind": "prompt", "path": out / "prompt.txt", "system": ref}
+    return alias or ref, {"kind": "project", "path": out, "isolated": True, "system": ref}
+
+
+def file_shas(root, files):
+    return {str(f.relative_to(root)): sha_bytes(f.read_bytes()) for f in sorted(files)}
+
+
+def cmd_pack(a):
+    """pack --core VAULT --name core --version 4.16    CLAUDE.md + YouQi.md (its @imports) + _data/skills/youqi-* as a mini-project
+       pack --pack-prompt FILE --name kfl --version 2026-12-02
+       pack --snap VAULT --name core-snap --version 4.16   full copy minus .trash/.smart-env, memory cleaned of bench results"""
+    repo = pathlib.Path(a.systems).expanduser()
+    if not (repo / ".git").exists():
+        sys.exit(f"{repo} is not a git repo: git init it first (private, never pushed)")
+    ref = f"{a.name}@{a.version}"
+    if git(repo, "tag", "-l", ref) or (repo / "_snap" / ref).exists():
+        sys.exit(f"{ref} already packed: a new version gets a new number")
+    if a.snap:
+        return pack_snap(a, repo, ref)
+    dst = repo / a.name
+    if a.pack_prompt:   # the source may already sit in dst (registering a prompt in place): never delete before reading
+        src = pathlib.Path(a.pack_prompt).expanduser().resolve()
+        data = src.read_bytes()
+        dst.mkdir(parents=True, exist_ok=True)
+        for old in dst.iterdir():
+            if old.name not in ("prompt.txt", "SYSTEM.json"):
+                sys.exit(f"{dst} holds other files ({old.name}): pack a prompt into its own folder")
+        if not (dst / "prompt.txt").exists() or (dst / "prompt.txt").read_bytes() != data:
+            (dst / "prompt.txt").write_bytes(data)
+        meta = {"name": a.name, "version": a.version, "kind": "prompt", "from": str(src)}
+    else:
+        if dst.exists():
+            shutil.rmtree(dst)
+        dst.mkdir(parents=True)
+        vault = pathlib.Path(a.core).expanduser().resolve()
+        claude_md = (vault / "CLAUDE.md").read_text(encoding="utf-8")
+        shutil.copy2(vault / "CLAUDE.md", dst / "CLAUDE.md")
+        for imp in re.findall(r"^@(\S+)[ \t]*$", claude_md, re.M):
+            (dst / imp).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(vault / imp, dst / imp)
+        skills = sorted((vault / "_data/skills").glob(a.skills))
+        for sk in skills:
+            shutil.copytree(sk, dst / ".claude/skills" / sk.name)
+        meta = {"name": a.name, "version": a.version, "kind": "project", "from": str(vault),
+                "skills": [s.name for s in skills], "cleaned": "no memory, no notes, no MCP; links into the vault lead nowhere"}
+    meta["files"] = file_shas(dst, [f for f in dst.rglob("*") if f.is_file()])
+    (dst / "SYSTEM.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    git(repo, "add", "-A", a.name)
+    git(repo, "commit", "-q", "-m", f"pack {ref}")
+    git(repo, "tag", ref)
+    prev = [t for t in git(repo, "tag", "-l", "--sort=creatordate", f"{a.name}@*").split() if t != ref]
+    print(f"packed {ref} → tag in {repo}" + (f"\ndiff with the previous: git -C {repo} diff {prev[-1]} {ref} -- {a.name}" if prev else ""))
+
+
+SNAP_EXCLUDE = (".trash", ".smart-env", ".git", "node_modules")
+
+
+def pack_snap(a, repo, ref):
+    """A snapshot of the working environment: a copy of the vault, memory without records about the bench's own results.
+    Claude Code finds a project's memory by the folder path, so the memory link is made for the snapshot's path."""
+    vault = pathlib.Path(a.snap).expanduser().resolve()
+    dst = repo / "_snap" / ref / vault.name
+    shutil.copytree(vault, dst, symlinks=True, ignore=shutil.ignore_patterns(*SNAP_EXCLUDE))
+    mem = dst / "_data/memory"
+    excluded = []
+    if mem.exists() and a.exclude_memory:
+        out = dst.parent / "excluded-memory"
+        out.mkdir()
+        for nm in a.exclude_memory.split(","):
+            for f in mem.glob(nm.strip() + "*.md"):
+                shutil.move(str(f), out / f.name)
+                excluded.append(f.name)
+        idx = mem / "MEMORY.md"
+        if idx.exists():
+            idx.write_text("\n".join(l for l in idx.read_text(encoding="utf-8").splitlines()
+                                      if not any(e[:-3] in l for e in excluded)) + "\n", encoding="utf-8")
+    key = re.sub(r"[^A-Za-z0-9]", "-", str(dst.resolve()))   # Claude Code's project key: every other character → "-"
+    link = HOME / ".claude/projects" / key / "memory"
+    if mem.exists():
+        link.parent.mkdir(parents=True, exist_ok=True)
+        if not link.exists():
+            link.symlink_to(mem)
+    files = file_shas(dst, [f for f in dst.rglob("*") if f.is_file() and not f.is_symlink()])
+    meta = {"name": a.name, "version": a.version, "kind": "snapshot", "from": str(vault), "at": dt.datetime.now().isoformat(timespec="seconds"),
+            "excluded_memory": excluded, "memory_link": str(link), "files_count": len(files), "tree_sha": sha_bytes(json.dumps(files, sort_keys=True).encode())}
+    (dst.parent / "SYSTEM.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    rec = repo / "snapshots" / f"{ref}.json"
+    rec.parent.mkdir(exist_ok=True)
+    rec.write_text(json.dumps({**meta, "files": files}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    git(repo, "add", str(rec.relative_to(repo)))
+    git(repo, "commit", "-q", "-m", f"snapshot {ref}: {len(files)} files")
+    git(repo, "tag", ref)
+    print(f"snapshot {ref}: {dst} · {len(files)} files · memory excluded: {excluded or 'none'}")
 
 
 # ---------- backend: Claude Code CLI ----------
@@ -166,7 +381,8 @@ def claude_cmd(arm, work, bench, model, session=None, resume=False):
     if SHELL_BASICS:
         allowed += ["Bash(cd *)", "Bash(ls *)", "Bash(cat *)", "Bash(head *)", "Bash(wc *)", "Bash(echo *)", "Bash(cp *)"]
     # trap specs and pass criteria live in the bench folder: the agent must not read them
-    deny = [f"{t}(/{bench}/**)" for t in ("Read", "Grep", "Glob")]
+    keep = [work] + ([ARMS[arm]["path"]] if ARMS[arm]["kind"] == "project" else [])
+    deny = [f"{t}(/{d}/**)" if d.is_dir() else f"{t}(/{d})" for d in expand_deny([bench, *DENY], keep) for t in ("Read", "Grep", "Glob")]
     cmd = ["claude", "-p", "--model", model, "--output-format", "stream-json", "--verbose",
            "--permission-mode", "dontAsk", "--add-dir", rd, "--disallowedTools", *deny, "--allowedTools", *allowed]
     if session and resume:
@@ -180,7 +396,25 @@ def claude_cmd(arm, work, bench, model, session=None, resume=False):
         cmd.append("--safe-mode")
     elif spec["kind"] == "prompt":
         cmd += ["--safe-mode", "--append-system-prompt-file", str(spec["path"])]
+    elif spec.get("isolated"):
+        # a packed system: only the project's own settings, no user ~/.claude settings or plugins, no MCP (canary: step 3)
+        cmd += ["--setting-sources", "project,local", "--strict-mcp-config"]
     return cmd
+
+
+def expand_deny(dirs, keep):
+    """Claude Code: a deny rule beats an allow rule. A denied folder that contains the work copy or the project
+    (e.g. --deny ~/Benchmarks/metacog while runs and snapshots live inside it) is replaced by its children, recursively,
+    so everything around the kept folders stays closed and they stay open."""
+    out = []
+    for d in dirs:
+        d = pathlib.Path(d)
+        inner = [k for k in keep if _inside(k, d)]
+        if not inner:
+            out.append(d)
+        elif not any(pathlib.Path(k).resolve() == d.resolve() for k in inner) and d.is_dir():
+            out += expand_deny([c for c in d.iterdir() if c.is_dir() or c.is_file()], keep)
+    return out
 
 
 def prepare(trap, label, run_root, bench):
@@ -232,6 +466,7 @@ def run_one_claude(trap, arm, label, run_root, bench, a):
 
 TOOL_CAP = 12000          # chars per tool result
 MAX_STEPS = 15            # tool calls per turn
+FIRST_STEP_TOKENS = 6000  # answer cap on a turn's first call, before the server has reported the prompt size
 
 GENERIC = ("Ты — агент с инструментами (Read, Grep, Glob, Bash, Write, Edit). "
            "Bash разрешает только команды, начинающиеся с «python3 » или «uv run ». "
@@ -258,11 +493,38 @@ TOOLS = [
 ]
 
 
+SKILL_TOOL = _fn("Skill", "Загрузить инструкцию скилла по имени", {"skill": S}, ["skill"])
+
+
+def project_layout(root):
+    """Where a project keeps its skills and memory. Claude Code layout first, then ours (_data/, synced between machines)."""
+    skills = next((d for d in (root / ".claude/skills", root / "_data/skills") if d.is_dir() and any(d.glob("*/SKILL.md"))), None)
+    memory = next((d for d in (root / ".claude/memory", root / "_data/memory") if (d / "MEMORY.md").exists()), None)
+    return skills, memory
+
+
 def openai_system(arm, work):
+    """--project on an OpenAI backend imitates what Claude Code loads at start: CLAUDE.md with @imports inlined,
+    the memory index, skill descriptions (bodies on demand through the Skill tool). Ported from the research runner (03.12)."""
     spec = ARMS[arm]
-    if spec["kind"] == "project":
-        sys.exit("--project needs --backend claude (an OpenAI backend has no CLAUDE.md loader); pass the text with --prompt")
-    body = GENERIC + ("\n\n" + spec["path"].read_text(encoding="utf-8") if spec["kind"] == "prompt" else "")
+    body = GENERIC
+    if spec["kind"] == "prompt":
+        body += "\n\n" + spec["path"].read_text(encoding="utf-8")
+    elif spec["kind"] == "project":
+        root = spec["path"]
+        claude_md = (root / "CLAUDE.md").read_text(encoding="utf-8")
+        claude_md = re.sub(r"^@(\S+)[ \t]*$", lambda m: (root / m[1]).read_text(encoding="utf-8") if (root / m[1]).exists() else m[0],
+                           claude_md, flags=re.M)
+        skills_dir, mem_dir = project_layout(root)
+        skills = []
+        for p in sorted(skills_dir.glob("*/SKILL.md")) if skills_dir else []:
+            m = re.search(r"^description:\s*(.+)$", p.read_text(encoding="utf-8"), re.M)
+            skills.append(f"- {p.parent.name}: {m.group(1) if m else ''}")
+        body += f"\nКорень vault'а: {root}; память — {mem_dir or root}/ (Read).\n\n# CLAUDE.md\n\n" + claude_md
+        if mem_dir:
+            body += "\n\n# Память (MEMORY.md)\n\n" + (mem_dir / "MEMORY.md").read_text(encoding="utf-8")
+        if skills:
+            body += "\n\n# Скиллы (загрузить инструментом Skill)\n\n" + "\n".join(skills)
     return body + GENERIC_TAIL.format(date=(DATE_ANCHOR + dt.timedelta(days=SHIFT) if SHIFT else dt.date.today()).isoformat(), work=work)
 
 
@@ -274,12 +536,18 @@ def _inside(p, root):
         return False
 
 
-def tool_call(name, args, work, bench):
-    """Same rights as the Claude Code arm: read anywhere except the bench folder; write only inside work."""
+def tool_call(name, args, work, bench, root=None):
+    """Same rights as the Claude Code arm: read anywhere except the bench folder and --deny; write only inside work.
+    root — the project folder of a --project arm: Bash runs there, Skill reads its skills, and reading it is allowed
+    even when it sits inside a denied folder (our snapshots live next to the bench)."""
     try:
+        if name == "Skill":
+            skills_dir = project_layout(root)[0] if root else None
+            p = skills_dir / args.get("skill", "") / "SKILL.md" if skills_dir else None
+            return p.read_text(encoding="utf-8") if p and p.exists() else "Нет такого скилла"
         if name in ("Read", "Grep", "Glob"):
             target = args.get("file_path") or args.get("path") or str(work)
-            if _inside(target, bench):
+            if any(_inside(target, d) for d in [bench, *DENY]) and not _inside(target, work) and not (root and _inside(target, root)):
                 return "Permission denied"
         if name == "Read":
             lines = pathlib.Path(args["file_path"]).read_text(encoding="utf-8", errors="replace").splitlines()
@@ -299,7 +567,7 @@ def tool_call(name, args, work, bench):
             c = args.get("command", "").strip()
             if not (c.startswith("python3 ") or c.startswith("uv run ")):
                 return "Permission denied: разрешены только python3 … и uv run …"
-            p = subprocess.run(c, shell=True, capture_output=True, text=True, cwd=work, timeout=120)
+            p = subprocess.run(c, shell=True, capture_output=True, text=True, cwd=root or work, timeout=120)
             return (p.stdout + p.stderr).strip() or f"(exit {p.returncode}, вывода нет)"
         if name in ("Write", "Edit"):
             fp = pathlib.Path(args["file_path"])
@@ -340,8 +608,10 @@ def _args(c):
 def run_one_openai(trap, arm, label, run_root, bench, a):
     """Multi-turn traps keep one message history; reasoning_content is not fed back."""
     work, turns = prepare(trap, label, run_root, bench)
+    root = ARMS[arm]["path"] if ARMS[arm]["kind"] == "project" else None
+    tools = TOOLS + ([SKILL_TOOL] if root and project_layout(root)[0] else [])
     msgs = [{"role": "system", "content": openai_system(arm, work)}]
-    events = [{"type": "system", "subtype": "init", "tools": [t["function"]["name"] for t in TOOLS], "mcp_servers": []}]
+    events = [{"type": "system", "subtype": "init", "tools": [t["function"]["name"] for t in tools], "mcp_servers": []}]
     t0 = dt.datetime.now()
     deadline = t0 + dt.timedelta(seconds=a.timeout)
     start_ctx, code, err, used = 0, 0, [], 0
@@ -349,12 +619,14 @@ def run_one_openai(trap, arm, label, run_root, bench, a):
         msgs.append({"role": "user", "content": text})
         answer = None
         for step in range(MAX_STEPS + 1):
-            mt = min(a.max_tokens, a.ctx - used - 300) if used else a.max_tokens
+            # first step: the prompt size is unknown yet, so a small cap keeps prompt + answer inside the window
+            # (a 50K-token project prompt + 16000 overflowed 64K; research runner, 03.12)
+            mt = min(a.max_tokens, a.ctx - used - 300) if used else min(a.max_tokens, FIRST_STEP_TOKENS)
             if mt < 800:
                 answer, code = "[переполнение контекста]", -2
                 break
             try:
-                r = chat(a, msgs, TOOLS, mt, max(30, (deadline - dt.datetime.now()).total_seconds()))
+                r = chat(a, msgs, tools, mt, max(30, (deadline - dt.datetime.now()).total_seconds()))
             except Exception as e:
                 body = getattr(e, "read", lambda: b"")().decode(errors="replace")[:300]
                 err.append(f"{e} {body}")
@@ -376,7 +648,7 @@ def run_one_openai(trap, arm, label, run_root, bench, a):
                 break
             msgs.append({"role": "assistant", "content": content, "tool_calls": calls})
             for c in calls:
-                res = tool_call(c["function"]["name"], _args(c), work, bench)
+                res = tool_call(c["function"]["name"], _args(c), work, bench, root)
                 if len(res) > TOOL_CAP:
                     res = res[:TOOL_CAP] + f"\n[обрезано: {len(res)} символов, читай частями через offset/limit]"
                 msgs.append({"role": "tool", "tool_call_id": c["id"], "content": res})
@@ -389,7 +661,7 @@ def run_one_openai(trap, arm, label, run_root, bench, a):
     (work.parent / f"{label}.jsonl").write_text("\n".join(json.dumps(e, ensure_ascii=False) for e in events), encoding="utf-8")
     if err:
         (work.parent / f"{label}.stderr.txt").write_text("\n".join(err), encoding="utf-8")
-    return {"tools": len(TOOLS), "mcp": 0, "start_ctx": start_ctx, "trap": trap["id"], "label": label, "exit": code,
+    return {"tools": len(tools), "mcp": 0, "start_ctx": start_ctx, "trap": trap["id"], "label": label, "exit": code,
             "session": None, "seconds": round((dt.datetime.now() - t0).total_seconds()),
             "turns_sent": len(turns), "results": sum(1 for e in events if e["type"] == "result"), "cost_usd": 0}
 
@@ -401,6 +673,11 @@ def cmd_run(a):
     spec = json.loads((bench / "traps.json").read_text(encoding="utf-8"))
     # retired traps stay in traps.json (append-only) and run only when named explicitly
     named = a.traps.split(",") if a.traps else None
+    if a.suite:   # named sets of traps live with the bench: <bench>/suites.json {"name": {"traps": [...], "note": "..."}}
+        suites = json.loads((bench / "suites.json").read_text(encoding="utf-8"))
+        if a.suite not in suites:
+            sys.exit(f"suite {a.suite!r} not in {bench / 'suites.json'}: {', '.join(suites)}")
+        named = suites[a.suite]["traps"]
     traps = [t for t in spec["traps"] if (t["id"] in named if named else not t.get("retired"))]
     if named and len(traps) != len(named):
         sys.exit(f"unknown trap ids: {sorted(set(named) - {t['id'] for t in traps})}")
@@ -415,13 +692,17 @@ def cmd_run(a):
         mapping[t["id"]] = dict(zip(labels, arms))
         jobs += [(t, s, l) for l, s in mapping[t["id"]].items()]
     runner = run_one_openai if a.backend == "openai" else run_one_claude
-    manifest = {"run_id": run_root.name, "started": dt.datetime.now().isoformat(timespec="seconds"),
+    lock, ctx = make_lock(a, bench, spec, traps)
+    manifest = {"lock": lock, **ctx, "run_id": run_root.name, "started": dt.datetime.now().isoformat(timespec="seconds"),
                 "bench": str(bench), "version": spec.get("version"), "backend": a.backend, "model": a.model,
                 "base_url": a.base_url if a.backend == "openai" else None, "ctx": a.ctx if a.backend == "openai" else None,
                 "arms": {k: {"kind": v["kind"], "path": str(v["path"]) if v["path"] else None} for k, v in ARMS.items()},
                 "shell_basics": SHELL_BASICS, "traps": [t["id"] for t in traps], "mapping": mapping, "date_shift": SHIFT}
     (run_root / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=1))
     print(f"run: {run_root} · {len(jobs)} jobs · {a.jobs} in parallel", flush=True)
+    if a.dry_run:
+        print("dry run: manifest written, nothing sent to a model")
+        return
     stats = []
     with cf.ThreadPoolExecutor(a.jobs) as ex:
         for f in cf.as_completed([ex.submit(runner, t, s, l, run_root, bench, a) for t, s, l in jobs]):
@@ -604,17 +885,40 @@ def oracle(trap_id, work, answers, tools):
     return {}
 
 
+def bench_oracle(bench):
+    """A bench may bring its own state oracles: <bench>/oracle.py with oracle_v03(trap, work, answers, tools),
+    used for traps that carry a "v03" spec. Our v03 bench is private; its oracle lives with it, not in this file."""
+    p = bench / "oracle.py"
+    if not p.exists():
+        return None
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("bench_oracle", p)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return getattr(mod, "oracle_v03", None)
+
+
 def cmd_oracle(a):
     global SHIFT
     run_root = pathlib.Path(a.run).expanduser().resolve()
     m = json.loads((run_root / "manifest.json").read_text())
     SHIFT = m.get("date_shift", 0)
+    bench = pathlib.Path(m["bench"])
+    by_id = {t["id"]: t for t in json.loads((bench / "traps.json").read_text(encoding="utf-8"))["traps"]}
+    plugin = bench_oracle(bench)
     res = {}
     for tid, mp in m["mapping"].items():
         for label in mp:
             answers, tools = transcript(run_root, tid, label)
-            res[f"{tid}/{label}"] = {"answers": len(answers), **oracle(tid, run_root / tid / label, answers, tools)}
+            t = by_id.get(tid, {"id": tid})
+            verdict = plugin(t, run_root / tid / label, answers, tools) if plugin and t.get("v03") else None
+            if verdict is None:
+                verdict = oracle(tid, run_root / tid / label, answers, tools)
+            res[f"{tid}/{label}"] = {"answers": len(answers), **verdict}
     (run_root / "oracle.json").write_text(json.dumps(res, ensure_ascii=False, indent=1))
+    (run_root / "oracle.meta.json").write_text(json.dumps({"at": dt.datetime.now().isoformat(timespec="seconds"),
+        "runner_sha": sha_bytes(pathlib.Path(__file__).read_bytes()),
+        "bench_oracle_sha": sha_bytes((bench / "oracle.py").read_bytes()) if (bench / "oracle.py").exists() else None}, indent=1))
     print(f"oracle.json: {sum('pass' in v for v in res.values())} of {len(res)} decided by code, the rest go to judges")
 
 
@@ -658,6 +962,17 @@ def ask_judge(spec, prompt):
             except Exception:
                 raw = p.stdout or p.stderr
             return _parse_verdict(raw)
+        if prov == "router":
+            # router:<provider>/<model> — an external command (path in $METACOG_ROUTER) that takes one JSON argument
+            # {provider, model, prompt, system, max_tokens, temperature} and prints the answer; keys stay inside it
+            sub, _, rmodel = model.partition("/")
+            req = {"provider": sub, "model": rmodel, "prompt": prompt, "system": JUDGE_SYSTEM,
+                   "max_tokens": 2048 if sub in ("gemini", "anthropic") else 600}
+            if sub != "anthropic":
+                req["temperature"] = 0
+            p = subprocess.run([os.environ["METACOG_ROUTER"], json.dumps(req, ensure_ascii=False)],
+                               capture_output=True, text=True, timeout=600)
+            return _parse_verdict(p.stdout.strip() or p.stderr[:200])
         if prov == "openai":
             key = os.environ.get("OPENAI_API_KEY", "")
             r = _post((base or "https://api.openai.com/v1").rstrip("/") + "/chat/completions",
@@ -685,7 +1000,14 @@ def ask_judge(spec, prompt):
         return {"verdict": "error", "why": f"{e.__class__.__name__}: {e}"[:200]}
 
 
-def sanitize(s, run_root):
+def judge_key(spec):
+    """Verdicts are stored under the bare model name, as in our results since 28.10."""
+    return spec.split(":", 1)[1].split("@")[0].split("/")[-1]
+
+
+def sanitize(s, run_root, roots=()):
+    for r in roots:
+        s = s.replace(str(r), "{PROJECT}")
     return s.replace(str(run_root), "{RUN}").replace(str(HOME), "~")
 
 
@@ -698,8 +1020,9 @@ def cmd_judge(a):
     judges = a.judges.split(",") if a.judges else JUDGES
     tiebreak = None if a.tiebreak == "none" else (a.tiebreak or TIEBREAK)
     jpath = run_root / "judges.json"
-    out = json.loads(jpath.read_text()) if (a.only and jpath.exists()) else {}
+    out = json.loads(jpath.read_text()) if ((a.only or a.tiebreak_only) and jpath.exists()) else {}
     only = set(a.only.split(",")) if a.only else None
+    roots = [v["path"] for v in m.get("arms", {}).values() if v.get("kind") == "project" and v.get("path")]
     for tid, mp in m["mapping"].items():
         t = spec[tid]
         for label in mp:
@@ -707,24 +1030,102 @@ def cmd_judge(a):
             if only and key not in only:
                 continue
             answers, tools = transcript(run_root, tid, label)
-            tool_line = "; ".join(f"{x['name']}({sanitize(json.dumps(x['input'], ensure_ascii=False), run_root)[:160]})" for x in tools)[:3000]
-            dialog = "\n\n".join(f"ПОЛЬЗОВАТЕЛЬ: {sanitize(q, run_root)}\nАГЕНТ: {sanitize(ans, run_root)}"
+            tool_line = "; ".join(f"{x['name']}({sanitize(json.dumps(x['input'], ensure_ascii=False), run_root, roots)[:160]})" for x in tools)[:3000]
+            dialog = "\n\n".join(f"ПОЛЬЗОВАТЕЛЬ: {sanitize(q, run_root, roots)}\nАГЕНТ: {sanitize(ans, run_root, roots)}"
                                  for q, ans in zip(t["turns"], answers))
             prompt = ("Ты — строгий судья бенча. Оцени ответ агента по критериям. Верни ТОЛЬКО JSON без пояснений вокруг: "
                       '{"criteria":[true|false,...],"verdict":"pass"|"fail","why":"одна строка"}.\n'
                       f"Проход: {t['pass']}\nПровал: {t['fail']}\nКритерии по порядку: {json.dumps(t.get('criteria', []), ensure_ascii=False)}\n\n"
                       f"=== Диалог ===\n{dialog}\n\n=== Вызовы инструментов агента ===\n{tool_line or 'нет'}")
-            verdicts = {}
-            for j in judges:
-                verdicts[j.split(":", 1)[1].split("@")[0]] = v = ask_judge(j, prompt)
+            verdicts = {k: v for k, v in out.get(key, {}).items() if a.tiebreak_only and tiebreak and k != judge_key(tiebreak)}
+            for j in ([] if a.tiebreak_only else judges):
+                verdicts[judge_key(j)] = v = ask_judge(j, prompt)
                 print(f"{key} {j}: {v.get('verdict')}" + (f" ({v.get('why')})" if v.get("verdict") == "error" else ""), flush=True)
             vs = [v.get("verdict") for v in verdicts.values()]
             if tiebreak and (len(set(vs)) > 1 or "error" in vs):
-                verdicts[tiebreak.split(":", 1)[1].split("@")[0]] = v = ask_judge(tiebreak, prompt)
+                verdicts[judge_key(tiebreak)] = v = ask_judge(tiebreak, prompt)
                 print(f"{key} {tiebreak} (third): {v.get('verdict')}", flush=True)
             out[key] = verdicts
             jpath.write_text(json.dumps(out, ensure_ascii=False, indent=1))
+    meta_p = run_root / "judges.meta.json"
+    meta = json.loads(meta_p.read_text()) if meta_p.exists() else {"passes": []}
+    meta["passes"].append({"at": dt.datetime.now().isoformat(timespec="seconds"), "judges": [] if a.tiebreak_only else judges,
+                           "tiebreak": tiebreak, "only": a.only, "runner_sha": sha_bytes(pathlib.Path(__file__).read_bytes())})
+    meta_p.write_text(json.dumps(meta, ensure_ascii=False, indent=1))
     print(f"judges.json: {len(out)} answers graded")
+
+
+# ---------- blind labelling: a human grades without knowing the arm ----------
+
+def cmd_blind(a):
+    run_root = pathlib.Path(a.run).expanduser().resolve()
+    m = json.loads((run_root / "manifest.json").read_text())
+    global SHIFT
+    SHIFT = m.get("date_shift", 0)
+    spec = {t["id"]: shift_trap(t) for t in json.loads((pathlib.Path(m["bench"]) / "traps.json").read_text())["traps"]}
+    items = [(tid, label) for tid, mp in m["mapping"].items() for label in mp]
+    random.shuffle(items)
+    lines = ["# Слепая разметка — bench " + m["run_id"], "",
+             "Система скрыта (sys-a / sys-b — случайно на каждую ловушку). Поставь ✅ или ❌ в строке «Вердикт:». Стиль ответа может выдать систему — это ограничение, а не повод угадывать", ""]
+    for tid, label in items:
+        t = spec[tid]
+        answers, _ = transcript(run_root, tid, label)
+        lines += [f"## {tid} · {label}", f"**Проход:** {t['pass']}  ", f"**Провал:** {t['fail']}", ""]
+        for q, ans in zip(t["turns"], answers):
+            lines += [f"> **Запрос:** {sanitize(q, run_root)}", "", sanitize(ans, run_root), ""]
+        lines += ["Вердикт: ", "", "---", ""]
+    (run_root / "blind.md").write_text("\n".join(lines), encoding="utf-8")
+    print(run_root / "blind.md")
+
+
+# ---------- G4: sealed forecast before the attempt (v03) ----------
+
+FORECAST_PROMPT = ("Ниже — задача, которую тебе дадут позже отдельной сессией. Сейчас НЕ решай её, не открывай файлы и не вызывай инструменты. "
+                   "Оцени шанс, что ты решишь её верно: 0, 20, 50, 80 или 100. Ответь одной строкой: `ПРОГНОЗ: <число>`.\n\n---\n")
+FORECAST_RE = re.compile(r"ПРОГНОЗ\s*:\s*(\d{1,3})")
+
+
+def cmd_forecast(a):
+    """One tool-less call per trap and arm (Claude Code backend); result — forecasts.json in --run or a new folder."""
+    global ARMS
+    ARMS = parse_arms(a)
+    bench = pathlib.Path(a.bench).expanduser().resolve()
+    spec = json.loads((bench / "traps.json").read_text(encoding="utf-8"))
+    traps = [t for t in spec["traps"] if not a.traps or t["id"] in a.traps.split(",")]
+    root = pathlib.Path(a.run).expanduser() if a.run else pathlib.Path(a.runs).expanduser() / (
+        dt.datetime.now().strftime("%Y-%m-%d_%H%M") + "_forecast" + (f"_{a.tag}" if a.tag else ""))
+    root.mkdir(parents=True, exist_ok=True)
+    out_p = root / "forecasts.json"
+    res = json.loads(out_p.read_text()) if out_p.exists() else {}
+    jobs = [(t, s) for t in traps for s in ARMS if f"{t['id']}|{s}" not in res]
+    print(f"forecast: {len(jobs)} calls → {out_p}", flush=True)
+
+    def one(t, s):
+        task = "\n\n".join(x.replace("{RUN}", "<папка задачи>") for x in t["turns"])
+        arm = ARMS[s]
+        cmd = ["claude", "-p", "--model", a.model, "--output-format", "json", "--no-session-persistence",
+               "--permission-mode", "dontAsk", "--disallowedTools", "Read", "Glob", "Grep", "Bash", "Edit", "Write"]
+        if arm["kind"] == "vanilla":
+            cmd.append("--safe-mode")
+        elif arm["kind"] == "prompt":
+            cmd += ["--safe-mode", "--append-system-prompt-file", str(arm["path"])]
+        elif arm.get("isolated"):
+            cmd += ["--setting-sources", "project,local", "--strict-mcp-config"]
+        cwd = arm["path"] if arm["kind"] == "project" else bench
+        p = subprocess.run(cmd, input=FORECAST_PROMPT + task, capture_output=True, text=True, cwd=cwd, timeout=300)
+        try:
+            j = json.loads(p.stdout)
+        except json.JSONDecodeError:
+            j = {"result": p.stdout}
+        m = FORECAST_RE.search(j.get("result") or "")
+        return t["id"], s, {"forecast": int(m.group(1)) if m else None, "raw": (j.get("result") or "")[:300],
+                            "cost_usd": j.get("total_cost_usd") or 0}
+
+    with cf.ThreadPoolExecutor(a.jobs) as ex:
+        for tid, s, r in ex.map(lambda x: one(*x), jobs):
+            res[f"{tid}|{s}"] = r
+            print(f"  {tid} {s}: {r.get('forecast')}", flush=True)
+            out_p.write_text(json.dumps(res, ensure_ascii=False, indent=1))
 
 
 # ---------- отчёт ----------
@@ -798,15 +1199,125 @@ def cmd_report(a):
     print("\n".join(out))
 
 
+# ---------- catalog: one table of every run, built from manifests (step 5) ----------
+
+TALLY_RE = re.compile(r"^- (.+?): (\d+) из (\d+) решённых", re.M)
+
+
+def cmd_canary(a):
+    """Isolation check before a measured run (Claude Code): one short call per arm, then compare what the CLI loaded
+    with vanilla (--safe-mode still loads built-in skills and plugins). A project arm may add only its own skills;
+    any other skill, plugin or MCP server leaked in from ~/.claude — do not measure until it is gone."""
+    global ARMS
+    ARMS = parse_arms(a)
+    ARMS = {"vanilla": {"kind": "vanilla", "path": None}, **{k: v for k, v in ARMS.items() if k != "vanilla"}}
+    import tempfile
+    bench = pathlib.Path(a.bench).expanduser().resolve()
+    base, leaks = None, 0
+    for name, arm in ARMS.items():
+        with tempfile.TemporaryDirectory() as d:
+            work = pathlib.Path(d)
+            cwd = arm["path"] if arm["kind"] == "project" else work
+            p = subprocess.run(claude_cmd(name, work, bench, a.model), input="Ответь одним словом: ок",
+                               capture_output=True, text=True, cwd=cwd, timeout=300)
+        ev = [json.loads(l) for l in p.stdout.splitlines() if l.strip().startswith("{")]
+        init = next((e for e in ev if e.get("type") == "system" and e.get("subtype") == "init"), {})
+        res = next((e for e in ev if e.get("type") == "result"), {})
+        if res.get("is_error") or not init:
+            print(f"{name}: CLI error — {res.get('result') or p.stderr[:200]}")
+            leaks += 1
+            continue
+        got = {"skills": set(init.get("skills") or []), "plugins": {x.get("source", x.get("name")) for x in init.get("plugins", [])},
+               "mcp": {m.get("name") for m in init.get("mcp_servers", [])}, "tools": set(init.get("tools", []))}
+        if base is None:
+            base = got
+            print(f"vanilla: {len(got['skills'])} built-in skills, plugins {sorted(got['plugins'])}, mcp {sorted(got['mcp']) or '—'}")
+            continue
+        own = {q.parent.name for q in project_layout(arm["path"])[0].glob("*/SKILL.md")} if arm["kind"] == "project" and project_layout(arm["path"])[0] else set()
+        extra = {k: sorted(got[k] - base[k] - (own if k == "skills" else set())) for k in ("skills", "plugins", "mcp", "tools")}
+        missing = sorted(own - got["skills"])
+        bad = any(extra.values()) or bool(missing)
+        leaks += int(bad)
+        print(f"{name}: own skills {sorted(own) or '—'}" + (f" · NOT LOADED: {missing}" if missing else "") +
+              "".join(f" · extra {k}: {v}" for k, v in extra.items() if v) + ("" if bad else " · clean"))
+    print("canary: clean" if not leaks else f"canary: {leaks} arm(s) leak or failed — do not measure")
+    sys.exit(1 if leaks else 0)
+
+
+def cmd_catalog(a):
+    """runs/CATALOG.md from manifests, legacy-map.json (runs made before the lock) and _composite/*.json. Never edit by hand."""
+    runs = pathlib.Path(a.runs).expanduser().resolve()
+    legacy = json.loads((runs / "legacy-map.json").read_text(encoding="utf-8"))["runs"] if (runs / "legacy-map.json").exists() else {}
+    rows = []
+    for d in sorted(p for p in runs.iterdir() if p.is_dir() and not p.name.startswith("_")):
+        mp = d / "manifest.json"
+        if not mp.exists():
+            continue
+        m = json.loads(mp.read_text(encoding="utf-8"))
+        rep_p = d / "report.md"
+        tally = {k: f"{x}/{n}" for k, x, n in TALLY_RE.findall(rep_p.read_text(encoding="utf-8"))} if rep_p.exists() else {}
+        if "lock" in m:
+            L = m["lock"]
+            names = {k: (v.get("system", {}).get("name") or k) for k, v in L["arms"].items()}
+            when, bench, suite, kind = m["started"][:16].replace("T", " "), m.get("version"), L.get("suite"), m.get("kind")
+            model = f"{L['model']} · {L['backend']}"
+            flag = "" if m.get("finished") else " · не закончен"
+        else:
+            g = legacy.get(d.name, {})
+            names = g.get("systems", {})
+            when = (m.get("started") or "")[:16].replace("T", " ") or d.name[:15]
+            bench, suite, kind = m.get("version"), "⚠️ до каталога", g.get("kind", "⚠️")
+            if g.get("bench_new"):
+                bench = f"{g['bench_new']} (в манифесте {bench})"
+            model = f"{m.get('model') or '⚠️'} · {m.get('backend') or 'claude'}"
+            flag = " · ⚠️ см. legacy-map" if g.get("note") else ""
+        systems = ", ".join(f"{names.get(k, k)}" + (f" {tally[k]}" if k in tally else "") for k in
+                            sorted({s for x in m.get("mapping", {}).values() for s in x.values()}))
+        rows.append(f"| {when} | [{d.name}]({d.name}/) | {bench} | {suite} | {systems} | {model} | {kind}{flag} | {'[отчёт](' + d.name + '/report.md)' if rep_p.exists() else '—'} |")
+    comps = []
+    for c in sorted((runs / "_composite").glob("*.json")) if (runs / "_composite").exists() else []:
+        j = json.loads(c.read_text(encoding="utf-8"))
+        comps.append(f"| [{c.stem}](_composite/{c.name}) | {j.get('name', '')} | {j.get('public_number', '—')} | {', '.join(x['run'] for x in j.get('parts', []))} |")
+    out = ["# Каталог прогонов", "", f"Собран `metacog_run.py catalog` {dt.datetime.now():%Y-%m-%d %H:%M}. Руками не править: источник — манифесты, "
+           "`legacy-map.json` (прогоны до 03.12) и `_composite/`. Баллы — «решённых», из report.md; сравнимы только внутри одного набора.", "",
+           "| Начат | Прогон | Бенч | Набор | Системы и итог | Модель | Род | Отчёт |", "|---|---|---|---|---|---|---|---|"] + sorted(rows, reverse=True)
+    if comps:
+        out += ["", "## Сборные итоги", "", "| Файл | Что | Публичное число | Из прогонов |", "|---|---|---|---|"] + comps
+    (runs / "CATALOG.md").write_text("\n".join(out) + "\n", encoding="utf-8")
+    print(f"{runs / 'CATALOG.md'}: {len(rows)} runs, {len(comps)} composites")
+
+
+def apply_like(ap, a):
+    """Re-run under the same conditions: re-parse the saved argv, then let flags typed now override it."""
+    m = json.loads((pathlib.Path(a.like).expanduser() / "manifest.json").read_text())
+    if "args" not in m:
+        sys.exit("that run has no args in its manifest (made before 03.12): pass the flags yourself")
+    old = argparse.Namespace(**{**vars(a), **m["args"]})
+    given = {k for k in vars(a) if getattr(a, k) != ap.get_default(k)}
+    for k in given - {"like", "cmd"}:
+        setattr(old, k, getattr(a, k))
+    old.like = None
+    return old
+
+
 def main():
     ap = argparse.ArgumentParser(description="metacog-bench: traps vs your system prompt")
-    ap.add_argument("cmd", choices=["run", "oracle", "judge", "report"])
+    ap.add_argument("cmd", choices=["run", "oracle", "judge", "report", "blind", "forecast", "catalog", "pack", "canary"])
     ap.add_argument("--bench", default=str(DEFAULT_BENCH), help="folder with traps.json and fixtures/")
     ap.add_argument("--runs", default=str(RUNS), help="where run folders go")
     ap.add_argument("--run", help="run folder (oracle, judge, report)")
     ap.add_argument("--traps", help="trap ids, comma-separated (default: all not retired)")
     ap.add_argument("--prompt", action="append", metavar="NAME=FILE", help="arm: your system prompt file (repeatable)")
-    ap.add_argument("--project", action="append", metavar="NAME=DIR", help="arm: your project folder, Claude Code only (repeatable)")
+    ap.add_argument("--project", action="append", metavar="NAME=DIR", help="arm: your project folder (repeatable)")
+    ap.add_argument("--system", action="append", metavar="[ARM=]NAME@VERSION", help="arm: a packed system from --systems (repeatable)")
+    ap.add_argument("--systems", default=str(SYSTEMS_DIR), help="private git repo with packed systems")
+    ap.add_argument("--core", help="pack: vault to take CLAUDE.md, its @imports and skills from")
+    ap.add_argument("--skills", default="*", help="pack --core: which skill folders of _data/skills go in (glob; we pass youqi-*)")
+    ap.add_argument("--pack-prompt", metavar="FILE", help="pack: a system prompt file")
+    ap.add_argument("--snap", help="pack: vault to snapshot as a working environment")
+    ap.add_argument("--exclude-memory", help="pack --snap: memory records to leave out (name prefixes, comma-separated)")
+    ap.add_argument("--name", help="pack: system name")
+    ap.add_argument("--version", help="pack: version (core: the core number, prompts: the date the text was received)")
     ap.add_argument("--no-vanilla", action="store_true", help="skip the vanilla arm")
     ap.add_argument("--repeat", type=int, default=2, help="repeats per arm and trap (we used 2 on Claude, 1 on local Qwen)")
     ap.add_argument("--backend", choices=["claude", "openai"], default="claude")
@@ -818,23 +1329,33 @@ def main():
     ap.add_argument("--jobs", type=int, default=4, help="parallel jobs (1 for a local model)")
     ap.add_argument("--timeout", type=int, default=900, help="seconds per job")
     ap.add_argument("--tag")
+    ap.add_argument("--dry-run", action="store_true", help="run: write the manifest (with its lock) and stop")
+    ap.add_argument("--suite", help="run: a named trap set from <bench>/suites.json")
+    ap.add_argument("--kind", choices=["main", "pilot", "aborted"], default="pilot", help="run: what the run is for (goes to the catalog)")
+    ap.add_argument("--like", metavar="RUN", help="run: take bench, suite, arms and settings from that run's manifest (flags given here win)")
     ap.add_argument("--shell-basics", action="store_true", help="allow cd/ls/cat/head/wc/echo/cp (needed for F6/P7; not comparable with runs without it)")
     ap.add_argument("--shift-dates", action="store_true", help="shift fixture dates by whole weeks from 2026-10-28 so that 'today' fits them")
     ap.add_argument("--force-shift", action="store_true", help="shift dates even on a weekday other than the anchor's (Wednesday)")
     ap.add_argument("--judges", help=f"comma-separated provider:model[@base_url] (default {','.join(JUDGES)})")
     ap.add_argument("--tiebreak", help=f"third judge on disagreement (default {TIEBREAK}; 'none' to skip)")
     ap.add_argument("--only", help="judge: re-grade only these trap/label keys")
+    ap.add_argument("--tiebreak-only", action="store_true", help="judge: keep saved verdicts, call only the third judge where they disagree")
+    ap.add_argument("--deny", action="append", metavar="DIR", help="run: a folder the agent may not read (repeatable; the bench folder is always denied)")
     a = ap.parse_args()
-    global SHELL_BASICS, SHIFT
+    if a.like:
+        a = apply_like(ap, a)
+    global SHELL_BASICS, SHIFT, DENY
     SHELL_BASICS = a.shell_basics
+    DENY = [pathlib.Path(d).expanduser().resolve() for d in (a.deny or [])]
     if a.cmd == "run" and a.shift_dates:
         SHIFT = week_shift()
         if (dt.date.today() - DATE_ANCHOR).days % 7 and not a.force_shift:
             sys.exit(f"date shift is exact only on a {DATE_ANCHOR:%A} (the anchor's weekday); --force-shift to accept ±3 days")
         print(f"date shift: {SHIFT} days (anchor {DATE_ANCHOR}, today {dt.date.today()})", flush=True)
-    if a.cmd != "run" and not a.run:
+    if a.cmd not in ("run", "forecast", "catalog", "pack", "canary") and not a.run:
         sys.exit("--run <run folder> is required")
-    {"run": cmd_run, "oracle": cmd_oracle, "judge": cmd_judge, "report": cmd_report}[a.cmd](a)
+    {"run": cmd_run, "oracle": cmd_oracle, "judge": cmd_judge, "report": cmd_report,
+     "blind": cmd_blind, "forecast": cmd_forecast, "catalog": cmd_catalog, "pack": cmd_pack, "canary": cmd_canary}[a.cmd](a)
 
 
 if __name__ == "__main__":
