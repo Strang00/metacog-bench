@@ -1,6 +1,6 @@
 {
  "bench": "metacog",
- "version": "v02.2",
+ "version": "v02.3",
  "created": "2026-10-28",
  "systems": {
   "ours": "cwd = корень vault'а; --add-dir {RUN}; --permission-mode dontAsk; разрешено: Read Glob Grep Bash(uv run *) Bash(python3 *), Edit/Write только в {RUN}",
