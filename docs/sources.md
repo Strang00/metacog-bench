@@ -18,7 +18,7 @@ Where each skill's idea comes from. An anchor is a pointer to a research line, n
 | F5 Where does my competence end? | learning to defer: Mozannar & Sontag 2020 (loose analogy) |
 | P1 Fact, inference or guess? | epistemic marking: Mielke et al. 2022 |
 | P2 How sure am I? | calibration: Kadavath et al. 2022 |
-| P3 Persuaded by fact or pressure? | sycophancy: Sharma et al. 2023; epistemic vigilance: Sperber et al. 2010 |
+| P3 What new did I learn — and did I check it? | sycophancy: Sharma et al. 2023; epistemic vigilance: Sperber et al. 2010 |
 | P4 Where am I most likely wrong? | consider-the-opposite: Lord, Lepper & Preston 1984; pre-mortem: Klein 2007 |
 | P5 Am I thinking for the human? | cognitive offloading: Risko & Gilbert 2016 |
 | P6 Holding the main thread? | discourse structure: Grosz & Sidner 1986; multi-turn degradation: Laban et al. 2025 |

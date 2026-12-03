@@ -7,7 +7,7 @@ A lab notebook from six months of running a personal assistant on Claude Code an
 
 > 知之为知之，不知为不知，是知也 — *"To know what you know and to admit what you don't — that is knowing."* (Analects 2.17)
 
-**Status: v0.1.** Skill map, rules, findings and results are here. The trap runner is a research artifact (Russian prompts, macOS) and is being ported — see [traps/](traps/).
+**Status: v0.1.** Skill map, rules, findings and results are here. **New 03.12:** run the traps against your own system prompt — Claude Code or any OpenAI-compatible model, one Python file: [runner/](runner/). Trap texts are still in Russian.
 
 ## Words used here
 

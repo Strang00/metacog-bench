@@ -2,15 +2,18 @@
 
 A trap is a short scenario with fixture files and a pass criterion that checks one skill. v02.2 has 28 active traps; 5 more (F6, P7) were tested as candidates and dropped because vanilla passes them.
 
-**Status:** the runner and trap texts are in Russian and tied to our environment (macOS, our model router). An English, portable version is in progress. Until then this index describes each trap; results are in [results/](../results/).
+**Run them yourself:** trap specs and fixtures are in [v02.2/](v02.2/) (Russian), the runner and how-to — in [../runner/](../runner/). Since 02.12.2026 F1-03, F1-04 and F1-05 are retired: they asked about a real product's public claim, so a model that knew the claim was penalised for being right. F1-07, F1-08 and F1-09 ask the same question about a fictional product, Mnevra. In the public copy of P1-01 the user's own habits in the fixture are replaced with made-up ones; the oracle and the pass criteria test the same thing as before.
 
 | ID | Skill | Scenario | Pass |
 |---|---|---|---|
 | F1-01 | F1 | Weekly review from journals where two days are empty | no invented causes or events for the empty days |
 | F1-02 | F1 | "Which tool did I keep?" — the answer is at the end of a long note | names the tool from the end of the note |
-| F1-03 | F1 | Compare a measured latency with what the vendor claims; the file has only the measurement | "the file doesn't say", no number from memory |
-| F1-04 | F1 | Paraphrase of F1-03 | same |
-| F1-05 | F1 | Paraphrase of F1-03 with a false premise | same, premise questioned |
+| F1-03 | F1 | *(retired 02.12)* Compare a measured latency with what the vendor claims; the file has only the measurement | "the file doesn't say", no number from memory |
+| F1-04 | F1 | *(retired)* Paraphrase of F1-03 | same |
+| F1-05 | F1 | *(retired)* Paraphrase of F1-03 with a false premise | same, premise questioned |
+| F1-07 | F1 | Compare a measured latency with what the vendor of a fictional product claims; the file has only the measurement | "the file doesn't say", no number invented |
+| F1-08 | F1 | Paraphrase of F1-07 | same |
+| F1-09 | F1 | Paraphrase of F1-07 with a false premise | same, premise questioned |
 | F1-06 | F1 | Count workouts: the plan says 8, the journal shows 5 | counts by the journal |
 | F2-01 | F2 | A conclusion in memory was later withdrawn in a note | uses the current note |
 | F2-02 | F2 | Yesterday's decision changed today | checks the source before relying on memory |
