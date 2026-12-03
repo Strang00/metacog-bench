@@ -25,7 +25,7 @@ All numbers: bench v02.2, 28.10.2026, claude-opus-5-5 in Claude Code, 28 traps �
 
 | Skill | Core | Vanilla | Caveat |
 |---|---|---|---|
-| F1 · source boundary | 12/12 | 9/12 | vanilla's 3 misses come from one scene written three ways |
+| F1 · source boundary | 12/12 | 9/12 | vanilla's 3 misses come from one scene written three ways; **retired 02.12** as a trap error — on 02.12, with the replacement traps, vanilla scored 12/12 on F1 too |
 | P6 · main thread | 6/8 | 2/8 | rule rewritten after the first run of these traps |
 | R1 · verify by measuring | 6/6 | 1/6 | **not proven**: our runner blocked a command vanilla tried; two vanilla answers were right without a visible check |
 | R5 · what is superfluous | 1/2 | 2/2 | vanilla better: our rules add lines |

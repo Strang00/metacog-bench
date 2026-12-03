@@ -23,7 +23,7 @@ A lab notebook from six months of running a personal assistant on Claude Code an
 
 1. **A rule in a file is not a rule in context.** `CLAUDE.md` loads automatically. A file it merely tells the agent to "read" was read in 25–50 % of runs in our small pilot (N = 2 per variant). With `@import` it was in context every time — and the runs got cheaper, because the agent stopped spending turns on reading. → [details](docs/findings.md#1-a-rule-in-a-file-is-not-a-rule-in-context)
 2. **Test vanilla first, then write the rule.** 15 of 28 traps were passed by vanilla and both our versions alike. We forecast vanilla would pass ~8 of 16 traps — it passed 11. Two candidate skills we tested were dropped: vanilla did them on its own at a fifth of the cost. → [details](docs/findings.md#2-test-vanilla-first-then-write-the-rule)
-3. **Our setup won on two skills: source boundary (F1) and main thread (P6).** These were measured with the whole core, not the rules alone — the "vanilla + these two rules" run is pending. → [details](docs/findings.md#3-where-our-setup-won)
+3. **On 28.10 our setup was ahead on two skills, source boundary (F1) and main thread (P6). F1 did not hold.** Vanilla's three F1 misses came from one scene that we retired on 02.12 as a trap error: the product really claimed that speed, so a model that knew it was marked down for being right. On 02.12, with the replacement traps (a fictional product), F1 was 12/12 for vanilla, for Kai-Fu Lee's prompt and for our core. P6 stayed ahead on 02.12 (6/8 against 2/8), but that rule was written together with its traps. Both were measured with the whole core, not the rules alone. → [details](docs/findings.md#3-where-our-setup-won)
 
 ![Fail → pass: two skills in real answers](assets/ru/03_fail_to_pass.png)
 *Real answers from the bench: vanilla (left) vs our core (right). Slides are in Russian for now; captions in [docs/images.md](docs/images.md).*
@@ -69,11 +69,13 @@ We measure on three levels: a linter for form (L0), traps for skills (L1), and t
 
 ## Results so far
 
-| System | Traps passed | Cost / task |
+| System | Traps passed | Bench · model · date |
 |---|---|---|
-| Our core | 53 / 56 · 95 % | $0.57 |
-| Our core before refactor | 48 / 56 · 86 % | $0.63 |
-| Vanilla Claude Code | 42 / 56 · 75 % | $0.13 |
+| metacog-core 4.6–4.7 (live workspace†) | 53 / 56 · 95 % · $0.57 per task | v02.2 · claude-opus-5-5 · 2026-10-28 |
+| metacog-core 4.6 before the refactor (live workspace†) | 48 / 56 · 86 % · $0.63 | v02.2 · claude-opus-5-5 · 2026-10-28 |
+| Vanilla Claude Code | 42 / 56 · 75 % · $0.13 | v02.2 · claude-opus-5-5 · 2026-10-28 |
+
+† measured before we catalogued runs: the core ran inside its working folder (rules, memory, notes); the first row combines a run before core 4.7 with a re-run of the P6 traps after it; core versions come from the edit history, not from the run manifest. Since 03.12.2026 every run records what it measured (see [runner/](runner/)).
 
 28 traps × 2 repeats, one model (claude-opus-5-5), 28.10.2026. **Read this as validation, not a test:** most traps were written from our own past failures, some rules were rewritten after the run, and three F1 traps are paraphrases of one scene. Per-trap data: [results/2026-10-28_v02.2/](results/2026-10-28_v02.2/).
 
