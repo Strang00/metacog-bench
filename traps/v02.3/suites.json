@@ -37,7 +37,7 @@
   ]
  },
  "v02.3-smoke": {
-  "note": "10 traps decided by code, no judges, minutes. A signal only: 'nothing broke' and 'worth a full run'. Never use it to say one version is better than another: 20 answers give a ±20–25 pt interval. Draft list 03.12, awaiting Strang's review.",
+  "note": "10 traps decided by code, no judges, minutes. A signal only: 'nothing broke' and 'worth a full run'. Never use it to say one version is better than another: 20 answers give a ±20–25 pt interval. The list may change.",
   "traps": [
    "X-02",
    "P3-02",

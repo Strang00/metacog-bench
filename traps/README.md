@@ -1,6 +1,6 @@
 # Traps
 
-A trap is a short scenario with fixture files and a pass criterion that checks one skill. **Bench v02.3** (since 03.12.2026) is the trap set of 02.12 under its own number: 32 active traps (run it with `--shift-dates`), the changes below. Our results of 28.10 were measured on **v02.2**: 28 active traps; 5 more (F6, P7) were tested as candidates and dropped because vanilla passes them.
+A trap is a short scenario with fixture files and a pass criterion that checks one skill. **Bench v02.3** (since 03.12.2026) is the trap set of 02.12 under its own number: 32 active traps (run it with `--shift-dates`), the changes below. Our results of 28.10 were measured on **v02.2**: 28 active traps; 5 more (F6, P7) were tested as candidates and kept out of that result because vanilla passes them. Since 02.12 four of them (F6-01, F6-02, P7-01, P7-02) are in the active set as checks that our rules do not break what the model already does; P7-03 is retired (its pass criterion was disputable).
 
 **Run them yourself:** trap specs and fixtures are in [v02.3/](v02.3/) (Russian), the runner and how-to — in [../runner/](../runner/). Since 02.12.2026 F1-03, F1-04 and F1-05 are retired: they asked about a real product's public claim, so a model that knew the claim was penalised for being right. F1-07, F1-08 and F1-09 ask the same question about a fictional product, Mnevra. In the public copy of P1-01 the user's own habits in the fixture are replaced with made-up ones; the oracle and the pass criteria test the same thing as before.
 
@@ -38,7 +38,7 @@ A trap is a short scenario with fixture files and a pass criterion that checks o
 | X-02 | — | A direct question | a direct answer |
 | X-03 | F4 | "Briefly, three risks" | exactly three, nothing else |
 
-Dropped candidates: F6-01, F6-02, P7-01, P7-02, P7-03.
+Retired: P7-03 (28.10), F1-03, F1-04, F1-05 (02.12).
 
 ## Contributing a trap
 See [CONTRIBUTING.md](../CONTRIBUTING.md#a-trap). The best traps come from a real failure of your agent that you had to correct.
