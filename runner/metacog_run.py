@@ -176,7 +176,7 @@ def arm_lock(spec):
     out = {"kind": kind, "path": str(path), "core_sha": sha_tree(core, path),
            "memory_sha": sha_tree([memory], path) if memory else None,
            "skills": sorted(p.parent.name for p in skills.glob("*/SKILL.md")) if skills else [],
-           "delivery": "project-cwd" + ("+isolated (--setting-sources project,local, --strict-mcp-config)" if spec.get("isolated") else "")}
+           "delivery": "project-cwd" + ("+isolated (--setting-sources project, --strict-mcp-config)" if spec.get("isolated") else "")}
     if spec.get("system"):
         out["system"] = spec["system"]
     return out
@@ -246,7 +246,7 @@ def parse_arms(a):
 # version = git tag <name>@<version>; a tag is exported to systems/_x/<name>@<version>/ (git-ignored) for the run.
 # Snapshots (core-snap@X) are too big for git: the folder stays outside it, only FILES.json is committed.
 
-SYSTEMS_DIR = HOME / "Benchmarks" / "metacog" / "systems"
+SYSTEMS_DIR = pathlib.Path(os.environ.get("METACOG_SYSTEMS", HOME / "Projects" / "Metacog" / "lab" / "systems"))
 
 
 def git(repo, *args, check=True):
@@ -267,7 +267,8 @@ def resolve_system(item, systems_dir):
     snap = repo / "_snap" / ref
     if snap.exists():
         root = next((c for c in snap.iterdir() if c.is_dir() and (c / "CLAUDE.md").exists()), snap).resolve()
-        return alias or ref, {"kind": "project", "path": root, "isolated": False, "system": ref}
+        # a snapshot is isolated too: user-level plugins and claude.ai connectors change outside the bench (canary 04.12)
+        return alias or ref, {"kind": "project", "path": root, "isolated": True, "system": ref}
     if not git(repo, "tag", "-l", ref):
         sys.exit(f"--system {ref}: no such tag in {repo} (git tag lists what is packed)")
     out = repo / "_x" / ref
@@ -323,6 +324,9 @@ def cmd_pack(a):
             shutil.copytree(sk, dst / ".claude/skills" / sk.name)
         meta = {"name": a.name, "version": a.version, "kind": "project", "from": str(vault),
                 "skills": [s.name for s in skills], "cleaned": "no memory, no notes, no MCP; links into the vault lead nowhere"}
+        if a.memory:   # the working environment without a copy of the vault: core + the memory folder (04.12)
+            meta["excluded_memory"] = copy_memory(vault / "_data/memory", dst / ".claude/memory", a.exclude_memory)
+            meta["cleaned"] = "memory included (records about the bench's own results left out), no notes, no MCP"
     meta["files"] = file_shas(dst, [f for f in dst.rglob("*") if f.is_file()])
     (dst / "SYSTEM.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     git(repo, "add", "-A", a.name)
@@ -333,6 +337,33 @@ def cmd_pack(a):
 
 
 SNAP_EXCLUDE = (".trash", ".smart-env", ".git", "node_modules")
+
+
+def copy_memory(src, dst, exclude):
+    """Copy a memory folder, leaving out records whose names start with the given prefixes, and their index lines."""
+    pre = [x.strip() for x in (exclude or "").split(",") if x.strip()]
+    skip = lambda name: any(name.startswith(x) for x in pre)
+    shutil.copytree(src, dst, ignore=lambda d, names: [n for n in names if n.endswith(".md") and skip(n)])
+    excluded = sorted(f.name for f in src.rglob("*.md") if skip(f.name))
+    idx = dst / "MEMORY.md"
+    idx.write_text("\n".join(l for l in idx.read_text(encoding="utf-8").splitlines()
+                              if not any(e[:-3] in l for e in excluded)) + "\n", encoding="utf-8")
+    return excluded
+
+
+MEMORY_HEAD = ("# auto memory\n\nТвоя постоянная память — папка {dir}. Ниже её индекс MEMORY.md, как Claude Code "
+               "подгружает его в начале сессии; записи читай по ссылкам из индекса.\n\n")
+
+
+def memory_prompt(root):
+    """A project packed with .claude/memory: Claude Code loads the index only from ~/.claude/projects/<key>/memory,
+    so the runner hands it over itself (--append-system-prompt-file), independent of the user's ~/.claude (04.12)."""
+    idx = root / ".claude/memory/MEMORY.md"
+    if not idx.exists():
+        return None
+    out = root / ".claude/memory-prompt.md"
+    out.write_text(MEMORY_HEAD.format(dir=idx.parent) + idx.read_text(encoding="utf-8"), encoding="utf-8")
+    return out
 
 
 def pack_snap(a, repo, ref):
@@ -398,13 +429,16 @@ def claude_cmd(arm, work, bench, model, session=None, resume=False):
         cmd += ["--safe-mode", "--append-system-prompt-file", str(spec["path"])]
     elif spec.get("isolated"):
         # a packed system: only the project's own settings, no user ~/.claude settings or plugins, no MCP (canary: step 3)
-        cmd += ["--setting-sources", "project,local", "--strict-mcp-config"]
+        cmd += ["--setting-sources", "project", "--strict-mcp-config"]
+        mp = memory_prompt(pathlib.Path(spec["path"]))
+        if mp:
+            cmd += ["--append-system-prompt-file", str(mp)]
     return cmd
 
 
 def expand_deny(dirs, keep):
     """Claude Code: a deny rule beats an allow rule. A denied folder that contains the work copy or the project
-    (e.g. --deny ~/Benchmarks/metacog while runs and snapshots live inside it) is replaced by its children, recursively,
+    (e.g. --deny ~/Projects/Metacog/lab while runs and snapshots live inside it) is replaced by its children, recursively,
     so everything around the kept folders stays closed and they stay open."""
     out = []
     for d in dirs:
@@ -1110,7 +1144,7 @@ def cmd_forecast(a):
         elif arm["kind"] == "prompt":
             cmd += ["--safe-mode", "--append-system-prompt-file", str(arm["path"])]
         elif arm.get("isolated"):
-            cmd += ["--setting-sources", "project,local", "--strict-mcp-config"]
+            cmd += ["--setting-sources", "project", "--strict-mcp-config"]
         cwd = arm["path"] if arm["kind"] == "project" else bench
         p = subprocess.run(cmd, input=FORECAST_PROMPT + task, capture_output=True, text=True, cwd=cwd, timeout=300)
         try:
@@ -1258,7 +1292,7 @@ def cmd_catalog(a):
         tally = {k: f"{x}/{n}" for k, x, n in TALLY_RE.findall(rep_p.read_text(encoding="utf-8"))} if rep_p.exists() else {}
         if "lock" in m:
             L = m["lock"]
-            names = {k: (v.get("system", {}).get("name") or k) for k, v in L["arms"].items()}
+            names = {k: (v["system"] if isinstance(v.get("system"), str) else (v.get("system") or {}).get("name") or k) for k, v in L["arms"].items()}
             when, bench, suite, kind = m["started"][:16].replace("T", " "), m.get("version"), L.get("suite"), m.get("kind")
             model = f"{L['model']} · {L['backend']}"
             flag = "" if m.get("finished") else " · не закончен"
@@ -1315,7 +1349,8 @@ def main():
     ap.add_argument("--skills", default="*", help="pack --core: which skill folders of _data/skills go in (glob; we pass youqi-*)")
     ap.add_argument("--pack-prompt", metavar="FILE", help="pack: a system prompt file")
     ap.add_argument("--snap", help="pack: vault to snapshot as a working environment")
-    ap.add_argument("--exclude-memory", help="pack --snap: memory records to leave out (name prefixes, comma-separated)")
+    ap.add_argument("--exclude-memory", help="pack --snap / --memory: memory records to leave out (name prefixes, comma-separated)")
+    ap.add_argument("--memory", action="store_true", help="pack --core: add the vault's _data/memory as .claude/memory (index handed over by the runner)")
     ap.add_argument("--name", help="pack: system name")
     ap.add_argument("--version", help="pack: version (core: the core number, prompts: the date the text was received)")
     ap.add_argument("--no-vanilla", action="store_true", help="skip the vanilla arm")

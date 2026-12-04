@@ -41,7 +41,7 @@ python3 runner/metacog_run.py run --backend openai --base-url http://127.0.0.1:8
 | `--project` on `--backend openai` | imitates what Claude Code loads: CLAUDE.md with its `@imports` (a line of its own), the memory index, skill descriptions; skill bodies come through a `Skill` tool |
 | `--system name@version` | an arm from a private git repo of packed systems (`--systems`), see `pack` |
 | `pack --core VAULT --name N --version V` | copy CLAUDE.md, its imports and skills into the repo as a mini-project, commit, tag `N@V`; `git diff N@A N@B` is the diff of your rules. `pack --pack-prompt FILE` — the same for a prompt; `pack --snap VAULT` — a snapshot of the whole working folder (outside git, file list inside) |
-| `canary` | before a measured run: what the CLI loads for each arm compared with vanilla — extra skills, plugins or MCP servers from your `~/.claude` mean the arm is not isolated |
+| `canary` | before a measured run: what the CLI loads for each arm compared with vanilla — extra skills, plugins or MCP servers from your `~/.claude` mean the arm is not isolated. Packed systems and snapshots run with `--setting-sources project --strict-mcp-config`: your user settings, plugins, claude.ai connectors and the project's `settings.local.json` (machine permissions and hooks) stay out. The CLI version goes into the lock — a CLI update between runs changes what vanilla loads |
 | `catalog --runs DIR` | `CATALOG.md` from all manifests in a runs folder |
 | `blind`, `forecast` | a blind labelling sheet for a human; a sealed "will I solve it?" forecast before the attempt |
 | `oracle` with `<bench>/oracle.py` | a bench may bring its own state oracles; sha of runner and bench oracle go to `oracle.meta.json`, judges to `judges.meta.json` |
