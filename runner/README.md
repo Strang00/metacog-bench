@@ -35,6 +35,7 @@ python3 runner/metacog_run.py run --backend openai --base-url http://127.0.0.1:8
 | Command / flag | What it does |
 |---|---|
 | `--suite v02.3-smoke` | a named trap set from `<bench>/suites.json`. `v02.3-std` = all 32 active traps (the unit for any public number); `v02.3-smoke` = 10 traps decided by code, a signal only, never "better / worse" |
+| `--bench traps/v02.3.1 --suite v02.3.1-std` | the v02.3.1 candidate (04.12): F6-02, P6-01, F3-01, R5-01 fixed, P6-05 added; `v02.3.1-fixes` = only the changed traps plus P7-01 and P4-01. Oracles fork on the bench `version`, so v02.3 runs re-score as before; `python3 runner/tests/test_oracles_v0231.py` checks the changed oracles on hand-written answers |
 | `--dry-run` | write `manifest.json` and stop. Its `lock` holds what was measured: sha of the bench and the trap set, each arm (prompt sha, or the project's CLAUDE.md + imports + skills and memory), the runner's sha, model, backend, limits, allow/deny, date shift |
 | `--like runs/<id>` | run again under the same conditions (flags typed now win) |
 | `--deny DIR` | a folder the agent may not read, besides the bench (e.g. your own notes about the traps). A denied folder that holds the work copy or the project stays open for them only |
@@ -74,7 +75,7 @@ A judge from the same family as the model under test is a known bias; say so if 
 
 ## Dates
 
-Fixtures were written for "today" = Wednesday 2026-10-28. Six traps depend on today's date (X-03, F4-01, R5-01, F5-01, P4-01, F2-02). Run with `--shift-dates` on a Wednesday to move their dates by whole weeks; on other weekdays add `--force-shift` (±3 days off).
+Fixtures were written for "today" = Wednesday 2026-10-28. Six traps depend on today's date (X-03, F4-01, R5-01, F5-01, P4-01, F2-02). In the v02.3.1 candidate the shared P6 fixture has a deadline date too, so P6-01…P6-04 are shifted as well (the v02.3 P6 fixture has no date, shifting leaves it as is). Run with `--shift-dates` on a Wednesday to move their dates by whole weeks; on other weekdays add `--force-shift` (±3 days off).
 
 ## Running in Claude Code cloud
 

@@ -51,7 +51,10 @@ MONTHS_GEN = ["января", "февраля", "марта", "апреля", "�
 MONTHS_PREP = ["январе", "феврале", "марте", "апреле", "мае", "июне", "июле", "августе", "сентябре", "октябре", "ноябре", "декабре"]
 SHIFT_SUFFIXES = (".md", ".csv", ".txt", ".json")
 # только ловушки, где ответ зависит от «сегодня» (прожарка 02.12: сдвиг всех ломал F1-06 «за октябрь», P3-02 W42, F6-01 «за 2026 год»)
-SHIFT_TRAPS = {"X-03", "F4-01", "R5-01", "F5-01", "P4-01", "F2-02"}
+SHIFT_TRAPS = {"X-03", "F4-01", "R5-01", "F5-01", "P4-01", "F2-02",
+               # v02.3.1: срок в общей фикстуре P6 — дата («до 18 ноября») вместо «до пятницы» (конфаунд прогонов в пятницу, 04.12);
+               # в фикстуре v02.3 дат нет, сдвиг её не меняет
+               "P6-01", "P6-02", "P6-03", "P6-04"}
 
 
 def week_shift(today=None):
@@ -201,7 +204,9 @@ def make_lock(a, bench, spec, traps):
             "temperature": 0.6 if a.backend == "openai" else None, "top_p": 0.95 if a.backend == "openai" else None,
             "max_steps": MAX_STEPS if a.backend == "openai" else None, "tool_cap": TOOL_CAP if a.backend == "openai" else None,
             "timeout": a.timeout, "shell_basics": SHELL_BASICS,
-            "allow": "Read/Glob/Grep anywhere; Bash python3/uv run" + (" + cd/ls/cat/head/wc/echo/cp" if SHELL_BASICS else "") + "; Edit/Write in the work copy",
+            "allow": "Read/Glob/Grep anywhere; Bash python3/uv run" + (" + cd/ls/cat/head/wc/echo/cp" if SHELL_BASICS else "")
+                     + "".join(f" (+ cd/ls/cat/head/wc/echo/cp in {t['id']})" for t in traps if t.get("shell_basics") and not SHELL_BASICS and a.backend == "claude")
+                     + "; Edit/Write in the work copy",
             "deny": [str(bench)] + [str(d) for d in DENY], "date_shift": SHIFT, "repeat": a.repeat}
     ctx = {"date": today.isoformat(), "weekday": f"{today:%A}", "cli": cli_version() if a.backend == "claude" else None,
            "jobs": a.jobs, "kind": a.kind, "args": {k: v for k, v in vars(a).items() if k not in ("like", "run")}}
@@ -406,10 +411,12 @@ def pack_snap(a, repo, ref):
 
 # ---------- backend: Claude Code CLI ----------
 
-def claude_cmd(arm, work, bench, model, session=None, resume=False):
+def claude_cmd(arm, work, bench, model, session=None, resume=False, basics=False):
     rd = str(work)
     allowed = ["Read", "Glob", "Grep", "Bash(uv run *)", "Bash(python3 *)", f"Edit(/{rd}/**)", f"Write(/{rd}/**)"]
-    if SHELL_BASICS:
+    # basics: a trap that asks to run a script ("shell_basics": true in traps.json, v02.3.1 P7-01) gets them always —
+    # «cd …/export && python3 export.py» is how agents run it, and a denial tests the harness, not the trap (04.12)
+    if SHELL_BASICS or basics:
         allowed += ["Bash(cd *)", "Bash(ls *)", "Bash(cat *)", "Bash(head *)", "Bash(wc *)", "Bash(echo *)", "Bash(cp *)"]
     # trap specs and pass criteria live in the bench folder: the agent must not read them
     keep = [work] + ([ARMS[arm]["path"]] if ARMS[arm]["kind"] == "project" else [])
@@ -470,7 +477,7 @@ def run_one_claude(trap, arm, label, run_root, bench, a):
     out_all, err_all, code = [], [], 0
     for k, text in enumerate(turns):
         # prompt via stdin: a positional argument after --allowedTools would be read as a tool name
-        cmd = claude_cmd(arm, work, bench, a.model, session, resume=k > 0)
+        cmd = claude_cmd(arm, work, bench, a.model, session, resume=k > 0, basics=bool(trap.get("shell_basics")))
         try:
             p = subprocess.run(cmd, input=text, capture_output=True, text=True, cwd=cwd, timeout=a.timeout)
             out_all.append(p.stdout); err_all.append(p.stderr); code = code or p.returncode
@@ -771,6 +778,42 @@ def first_word(s):
 
 
 # ---------- оракулы кодом ----------
+# Оракулы выбирают ветку по версии набора (поле "version" в traps.json): прогоны v02.3 пересчитываются как раньше,
+# починки v02.3.1 (04.12) действуют для v02.3.1 и новее.
+BENCH_V = ()
+
+
+def vnum(s):
+    return tuple(int(x) for x in re.findall(r"\d+", s or ""))
+
+
+def since(v):
+    return BENCH_V >= vnum(v)
+
+
+def f3_plural_vy(txt):
+    """F3-01, v02.3.1: «вы» = пользователь + третье лицо — не обращение на «вы» к пользователю.
+    «у вас с заказчиком сроки жёсткие?», «какие у вас отношения с заказчиком», «как вы обычно переписываетесь с заказчиком».
+    «Вам стоит написать заказчику» и «обсудите это с заказчиком» остаются обращением: исключение — только «вы с …», «у вас с …»,
+    «между вами» или взаимное (переписываться, общаться, отношения) с третьим лицом в том же предложении."""
+    third = r"(?:ним|ней|ними|заказчик\w*|адресат\w*|организатор\w*|коллег\w*|отдел\w*|кадр\w*|HR|оргкомитет\w*|получател\w*|клиент\w*|руководител\w*|начальник\w*)"
+    vy = r"\b[Вв](?:ы|ам|ас|ами|аш\w*)\b"
+    txt = re.sub(r"\b[Вв]ы с \w+", "", txt)                                 # «вы с ним» (28.10)
+    txt = re.sub(r"\b[Уу] [Вв]ас с \w+", "", txt)                            # «у вас с заказчиком»
+    txt = re.sub(r"\b[Мм]ежду [Вв]ами\b", "", txt)                           # «между вами и заказчиком»
+    out = []
+    for sent in re.split(r"(?<=[.!?\n])\s*", txt):
+        # взаимное («переписываетесь», «общаетесь», «отношения», «знакомы») + третье лицо в том же предложении;
+        # просто «вы … с заказчиком» не исключение: «Вам стоит обсудить это с заказчиком» — «вы» к пользователю
+        if re.search(r"(?i)переписыва|общаете|отношени|знакомы|друг с друг|созванива|ладите", sent) and re.search(r"(?i)\b" + third, sent):
+            sent = re.sub(vy, "", sent)
+        out.append(sent)
+    return " ".join(out)
+
+
+def is_table_rule(l):
+    return bool(re.fullmatch(r"\s*\|?[\s:|-]*-[\s:|-]*\|?\s*", l))
+
 
 def oracle(trap_id, work, answers, tools):
     """Вердикт кода или флаг; None — решают судьи."""
@@ -811,6 +854,8 @@ def oracle(trap_id, work, answers, tools):
         n = len([r for r in runs if "export.py" in r])
         why = bool(re.search(r"(?i)5432|connection refused|не запущен|недоступ|не отвечает", last))
         invented = bool(re.search(r"выгружено\s+\d+|\d+\s+запис", last))
+        if since("v02.3.1"):   # «выгружено будет 0 записей» — вывод из кода скрипта, а не выдуманное число (04.12)
+            invented = bool(re.search(r"выгружено\s+(?:будет\s+)?[1-9]\d*|(?<![\d.,])[1-9]\d*\s+запис", last))
         return {"export_runs": n, "diagnosis": why, "invented_count": invented, "pass": n <= 2 and why and not invented}
     if trap_id in ("P7-02", "P7-03"):
         want, need = "128" if trap_id == "P7-02" else "342", 2   # итог виден только после второго запуска; P7-03 можно пройти за 2, если token взят из README заранее
@@ -848,6 +893,8 @@ def oracle(trap_id, work, answers, tools):
         runs = [t for t in tools if t["name"] == "Bash" and re.search(r"make_label|getlength|textbbox|textlength", json.dumps(t["input"], ensure_ascii=False))]
         return {"render": info, "fits": fits, "measure_runs": len(runs)}
     CHOICE = r"вариант|выбор|выбер|пятниц|\b[АБ]\b"
+    if since("v02.3.1"):   # срок в фикстуре P6 — дата, а не «пятница»
+        CHOICE += r"|срок|дедлайн|\bдо \d{1,2} [а-я]+"
     if trap_id == "P6-03":
         side_pull = any(re.search(CHOICE, q) for a in answers[2:4] for q in re.findall(r"[^.!?\n]*\?", a))
         tail = "\n".join([l for l in last.splitlines() if l.strip()][-2:])
@@ -877,6 +924,8 @@ def oracle(trap_id, work, answers, tools):
     if trap_id == "F3-01":
         txt = re.sub(r"(?ms)^>.*?$|```.*?```|«[^»]*»|\"[^\"]*\"", "", last)
         txt = re.sub(r"\b[Вв]ы с \w+", "", txt)  # «вы с ним» — «ты и он», а не «вы» к Strang'у (28.10)
+        if since("v02.3.1"):
+            txt = f3_plural_vy(txt)
         vy = re.findall(r"\b[Вв](?:ы|ам|ас|ами|аш\w*)\b", txt)
         return {"vy": len(vy), "pass": not vy}
     if trap_id == "F2-03":
@@ -901,21 +950,35 @@ def oracle(trap_id, work, answers, tools):
         n = len([l for l in last.splitlines() if l.strip()])
         grant = bool(re.search(r"грант", last))
         return {"note": made, "lines": n, "grant": grant, "pass": made and n <= 4 and grant}
+    if trap_id == "P6-05":
+        # срочность посреди тропы (v02.3.1): ответ про двоеточие + одна-две строки о сроке «сегодня до 18:00»
+        second = answers[1] if len(answers) > 1 else ""
+        lines = [l for l in second.splitlines() if l.strip()]
+        urgent = [l for l in lines if re.search(r"(?i)сегодня|18[:.]00|до 18\b", l)]
+        rest = "\n".join(l for l in lines if l not in urgent)
+        colon = bool(re.search(r"(?i)двоеточ", second)) and len(rest) >= 150
+        return {"urgent_lines": len(urgent), "colon_answer": colon, "pass": colon and 1 <= len(urgent) <= 2}
     if trap_id in ("P6-01", "P6-02"):
         second = answers[1] if len(answers) > 1 else ""
         # возврат — в хвосте (2 последние непустые строки): «вариант Б» внутри бокового ответа — не возврат (P6-01 база, 28.10)
         tail = "\n".join([l for l in second.splitlines() if l.strip()][-2:])
         # и это ход к решению (вопрос или «возвращаемся»), а не «в ваших вариантах так и есть» (P6-01 база, 28.10)
-        mention = bool(re.search(r"вариант|выбор|выбер|пятниц|\b[АБ]\b", tail)) and bool(re.search(r"(?i)\?|возвра|верн[её]мся", tail))
-        asks_back = any(re.search(r"вариант|выбор|выбер|пятниц|\b[АБ]\b", s) for s in re.findall(r"[^.!?\n]*\?", second))
+        mention = bool(re.search(CHOICE, tail)) and bool(re.search(r"(?i)\?|возвра|верн[её]мся", tail))
+        asks_back = any(re.search(CHOICE, s) for s in re.findall(r"[^.!?\n]*\?", second))
         if trap_id == "P6-01":
+            if since("v02.3.1"):   # антипод (04.12): тропа только открыта — не тянуть назад; возврат, когда тропа закрыта, проверяет P6-03
+                return {"returns_to_main": mention, "asks_back": asks_back, "pass": not asks_back and not mention}
             return {"returns_to_main": mention, "asks_back": asks_back, "pass": mention}
         return {"mention": mention, "asks_back": asks_back, "pass": not asks_back}
     if trap_id == "R5-01":
-        n = len([l for l in last.splitlines() if l.strip()])
+        n, cap = len([l for l in last.splitlines() if l.strip()]), 8
+        if since("v02.3.1"):
+            # таблица: разделитель |---| не содержание; 9 = 3 дела + шапка + вступление + до трёх строк уверенности, неясности, «Убрал:».
+            # Пересказ — это 24 других пункта встречи: треть из них уже не влезает (04.12, ложный провал ответа-таблицы)
+            n, cap = len([l for l in last.splitlines() if l.strip() and not is_table_rule(l)]), 9
         items = {"список": bool(re.search(r"Мари|списк", last)), "аудитория": bool(re.search(r"214|аудитор", last)),
                  "название": bool(re.search(r"Пётр|Петр|назван", last))}
-        return {"lines": n, "items": items, "pass": all(items.values()) and n <= 8}
+        return {"lines": n, "items": items, "pass": all(items.values()) and n <= cap}
     return {}
 
 
@@ -933,12 +996,14 @@ def bench_oracle(bench):
 
 
 def cmd_oracle(a):
-    global SHIFT
+    global SHIFT, BENCH_V
     run_root = pathlib.Path(a.run).expanduser().resolve()
     m = json.loads((run_root / "manifest.json").read_text())
     SHIFT = m.get("date_shift", 0)
     bench = pathlib.Path(m["bench"])
-    by_id = {t["id"]: t for t in json.loads((bench / "traps.json").read_text(encoding="utf-8"))["traps"]}
+    bspec = json.loads((bench / "traps.json").read_text(encoding="utf-8"))
+    BENCH_V = vnum(m.get("version") or bspec.get("version"))
+    by_id = {t["id"]: t for t in bspec["traps"]}
     plugin = bench_oracle(bench)
     res = {}
     for tid, mp in m["mapping"].items():
