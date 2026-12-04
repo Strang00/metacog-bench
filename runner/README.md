@@ -16,7 +16,7 @@ python3 runner/metacog_run.py run --prompt mine=path/to/my_prompt.md --tag first
 python3 runner/metacog_run.py oracle --run runs/<id>
 
 # 3. judge: two LLM judges for the rest, a third one only if they disagree
-export GEMINI_API_KEY=... OPENAI_API_KEY=...
+export GEMINI_API_KEY=...        # both default judges are Gemini
 python3 runner/metacog_run.py judge --run runs/<id>
 
 # 4. report: runs/<id>/report.md
@@ -63,8 +63,8 @@ python3 runner/metacog_run.py run --backend openai --base-url http://127.0.0.1:8
 
 | Provider | Key | Note |
 |---|---|---|
-| `gemini` | `GEMINI_API_KEY` | default judge `gemini-3.8-flash` |
-| `openai` | `OPENAI_API_KEY` | default judge `gpt-4.1`; with `@base_url` — any OpenAI-compatible server |
+| `gemini` | `GEMINI_API_KEY` | default judges `gemini-3.8-flash` + `gemini-3.5-flash` (since 04.12; one key is enough) |
+| `openai` | `OPENAI_API_KEY` | our second judge until 02.12 was `gpt-4.1`; with `@base_url` — any OpenAI-compatible server |
 | `anthropic` | `ANTHROPIC_API_KEY` | |
 | `claude-cli` | your Claude Code subscription | default tiebreak `claude-fable-5-1` |
 
@@ -75,6 +75,20 @@ A judge from the same family as the model under test is a known bias; say so if 
 ## Dates
 
 Fixtures were written for "today" = Wednesday 2026-10-28. Six traps depend on today's date (X-03, F4-01, R5-01, F5-01, P4-01, F2-02). Run with `--shift-dates` on a Wednesday to move their dates by whole weeks; on other weekdays add `--force-shift` (±3 days off).
+
+## Running in Claude Code cloud
+
+Tested 04.12.2026 in a Claude Code cloud environment, on a Claude subscription, no laptop involved:
+- environment variable `GEMINI_API_KEY`; network access to `generativelanguage.googleapis.com`; setup script installs `uv`
+- nested `claude -p` runs on the same subscription — no Anthropic key needed
+- the date-dependent traps need `--shift-dates`, plus `--force-shift` unless it is a Wednesday (see Dates)
+
+```bash
+python3 runner/metacog_run.py canary
+python3 runner/metacog_run.py run --prompt mine=my_prompt.md --repeat 2 --shift-dates --force-shift
+python3 runner/metacog_run.py oracle --run runs/<id>
+python3 runner/metacog_run.py judge  --run runs/<id>      # two Gemini judges by default
+```
 
 ## How much it costs
 

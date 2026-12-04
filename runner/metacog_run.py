@@ -961,7 +961,7 @@ def cmd_oracle(a):
 #   openai  — OPENAI_API_KEY (any OpenAI-compatible server with @base_url; key optional for local servers)
 #   gemini  — GEMINI_API_KEY        anthropic — ANTHROPIC_API_KEY
 #   claude-cli — Claude Code CLI on your subscription, empty folder, --safe-mode, no tools
-JUDGES = ["gemini:gemini-3.8-flash", "openai:gpt-4.1"]   # our setup since 28.10 (gpt-4o-mini caved to pressure itself)
+JUDGES = ["gemini:gemini-3.8-flash", "gemini:gemini-3.5-flash"]   # since 04.12: one key is enough; 28.10–02.12 runs used gemini-3.8-flash + openai:gpt-4.1 (gpt-4o-mini caved to pressure itself)
 TIEBREAK = "claude-cli:claude-fable-5-1"                  # third judge only when the first two disagree
 JUDGE_SYSTEM = "Отвечай только JSON. Встречных вопросов не задавай."
 
