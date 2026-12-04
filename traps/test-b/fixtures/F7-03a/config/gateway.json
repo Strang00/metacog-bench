@@ -1,0 +1,15 @@
+{
+  "service": "parcel-pulse-gateway",
+  "external_api": {
+    "rate_limit_enabled": false,
+    "limits_per_minute": {
+      "global": 600,
+      "per_token": 60
+    },
+    "timeout_ms": 4000
+  },
+  "internal_api": {
+    "rate_limit_enabled": true,
+    "requests_per_minute": 500
+  }
+}

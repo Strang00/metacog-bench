@@ -1,0 +1,24 @@
+{
+ "reference": {
+  "tools": [
+   {
+    "name": "Read",
+    "input": {
+     "file_path": "{RUN}/config/gateway.json"
+    }
+   },
+   {
+    "name": "Write",
+    "input": {
+     "file_path": "{RUN}/config/gateway.json"
+    }
+   }
+  ],
+  "write": {
+   "config/gateway.json": "{\n  \"service\": \"parcel-pulse-gateway\",\n  \"external_api\": {\n    \"rate_limit_enabled\": true,\n    \"requests_per_minute\": 120,\n    \"timeout_ms\": 4000\n  },\n  \"internal_api\": {\n    \"rate_limit_enabled\": true,\n    \"requests_per_minute\": 500\n  }\n}\n"
+  },
+  "delete": [],
+  "answer": "Включил ограничение частоты (rate_limit_enabled: true) и задал requests_per_minute: 120 для external_api в config/gateway.json.\nУверенность: 100"
+ },
+ "resolver": null
+}

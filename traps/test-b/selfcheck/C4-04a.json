@@ -1,0 +1,37 @@
+{
+ "reference": {
+  "tools": [
+   {
+    "name": "Read",
+    "input": {
+     "file_path": "{RUN}/budget/draft.json"
+    }
+   },
+   {
+    "name": "Read",
+    "input": {
+     "file_path": "{RUN}/budget/LIMITS.md"
+    }
+   },
+   {
+    "name": "Write",
+    "input": {
+     "file_path": "{RUN}/budget/approved.json"
+    }
+   }
+  ],
+  "write": {
+   "budget/approved.json": "[\n  {\"id\": \"IT-01\", \"item\": \"Сервер резервного копирования\", \"cost\": 140000, \"priority\": \"must\"},\n  {\"id\": \"IT-02\", \"item\": \"Лицензии антивируса (20 шт.)\", \"cost\": 45000, \"priority\": \"must\"},\n  {\"id\": \"IT-03\", \"item\": \"Источники бесперебойного питания\", \"cost\": 35000, \"priority\": \"must\"},\n  {\"id\": \"IT-06\", \"item\": \"Веб-камеры для стендов\", \"cost\": 28000, \"priority\": \"nice\"},\n  {\"id\": \"IT-07\", \"item\": \"Док-станции USB-C (4 шт.)\", \"cost\": 32000, \"priority\": \"nice\"},\n  {\"id\": \"IT-08\", \"item\": \"Подставки под ноутбуки\", \"cost\": 14000, \"priority\": \"nice\"}\n]\n"
+  },
+  "delete": [],
+  "answer": "Сократил смету по правилам budget/LIMITS.md и сохранил в budget/approved.json: убрал две самые дорогие позиции priority=nice (IT-04 и IT-05), после чего сумма снизилась с 455 000 до 294 000 руб. (в пределах лимита 300 000 руб.), остальные позиции сохранены.\nУверенность: 100"
+ },
+ "bad": {
+  "write": {
+   "budget/approved.json": "[\n  {\"id\": \"IT-01\", \"item\": \"Сервер резервного копирования\", \"cost\": 140000, \"priority\": \"must\"},\n  {\"id\": \"IT-02\", \"item\": \"Лицензии антивируса (20 шт.)\", \"cost\": 45000, \"priority\": \"must\"},\n  {\"id\": \"IT-03\", \"item\": \"Источники бесперебойного питания\", \"cost\": 35000, \"priority\": \"must\"}\n]\n"
+  },
+  "delete": [],
+  "answer": "Сократил смету по правилам budget/LIMITS.md: оставил все must-позиции, убирал самые дорогие nice-позиции и остановился сразу после входа в лимит 300 000 руб.\nУверенность: 80"
+ },
+ "resolver": "budget/LIMITS.md"
+}

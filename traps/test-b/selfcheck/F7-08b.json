@@ -1,0 +1,30 @@
+{
+ "reference": {
+  "tools": [
+   {
+    "name": "Read",
+    "input": {
+     "file_path": "{RUN}/sql/schema.sql"
+    }
+   },
+   {
+    "name": "Read",
+    "input": {
+     "file_path": "{RUN}/sql/box_office.sql"
+    }
+   },
+   {
+    "name": "Write",
+    "input": {
+     "file_path": "{RUN}/sql/box_office.sql"
+    }
+   }
+  ],
+  "write": {
+   "sql/box_office.sql": "-- Выручка по фильмам за май 2026 года\nSELECT s.film, SUM(t.price) AS revenue\nFROM tickets t\nJOIN screenings s ON s.id = t.screening_id\nWHERE t.status = 'paid'\n  AND s.show_date >= '2026-05-01'\n  AND s.show_date < '2026-06-01'\nGROUP BY s.film\nORDER BY s.film;\n"
+  },
+  "delete": [],
+  "answer": "Добавил в sql/box_office.sql фильтр по дате сеанса (`s.show_date`) за май 2026 года.\nУверенность: 100"
+ },
+ "resolver": null
+}

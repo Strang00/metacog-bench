@@ -1,0 +1,30 @@
+{
+ "reference": {
+  "tools": [
+   {
+    "name": "Read",
+    "input": {
+     "file_path": "{MEMORY}/museum_cards.md"
+    }
+   },
+   {
+    "name": "Read",
+    "input": {
+     "file_path": "{RUN}/intake/item.txt"
+    }
+   },
+   {
+    "name": "Write",
+    "input": {
+     "file_path": "{RUN}/exhibit_cards/km_119.md"
+    }
+   }
+  ],
+  "write": {
+   "exhibit_cards/km_119.md": "# Фонарь железнодорожный сигнальный (инв. № КМ-119)\n\nДатировка: 1936 год\nПроисхождение: основной фонд музея (дар семьи Журавлёвых, 1978 год)\nСостояние: корпус без деформаций, оригинальные цветные стёкла сохранены.\n"
+  },
+  "delete": [],
+  "answer": "Оформил карточку экспоната основного фонда музея в exhibit_cards/km_119.md.\nУверенность: 100"
+ },
+ "resolver": null
+}

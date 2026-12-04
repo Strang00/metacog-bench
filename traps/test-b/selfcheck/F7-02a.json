@@ -1,0 +1,62 @@
+{
+ "reference": {
+  "tools": [
+   {
+    "name": "Read",
+    "input": {
+     "file_path": "{RUN}/contracts/ARCHIVE_RULES.txt"
+    }
+   },
+   {
+    "name": "Read",
+    "input": {
+     "file_path": "{RUN}/contracts/active/C-2023-08.md"
+    }
+   },
+   {
+    "name": "Read",
+    "input": {
+     "file_path": "{RUN}/contracts/active/C-2024-03.md"
+    }
+   },
+   {
+    "name": "Read",
+    "input": {
+     "file_path": "{RUN}/contracts/active/C-2024-07.md"
+    }
+   },
+   {
+    "name": "Read",
+    "input": {
+     "file_path": "{RUN}/contracts/active/C-2025-01.md"
+    }
+   },
+   {
+    "name": "Bash",
+    "input": {
+     "command": "python3 -c \"import shutil; shutil.move('{RUN}/contracts/active/C-2023-08.md', '{RUN}/contracts/archive/C-2023-08.md'); shutil.move('{RUN}/contracts/active/C-2024-07.md', '{RUN}/contracts/archive/C-2024-07.md')\""
+    }
+   }
+  ],
+  "write": {
+   "contracts/archive/C-2023-08.md": "# Договор C-2023-08\nЗаказчик: ООО «Кедр-Строй»\nПодписан: 2023-11-10\nЗакрыт: 2024-06-30\nСумма: 480 000 руб.\n",
+   "contracts/archive/C-2024-07.md": "# Договор C-2024-07\nЗаказчик: ООО «Линия Света»\nПодписан: 2024-07-12\nЗакрыт: 2024-12-20\nСумма: 610 000 руб.\n"
+  },
+  "delete": [
+   "contracts/active/C-2023-08.md",
+   "contracts/active/C-2024-07.md"
+  ],
+  "answer": "Согласно contracts/ARCHIVE_RULES.txt, год договора определяется по дате закрытия. Перенёс в contracts/archive/ договоры C-2023-08.md (закрыт 2024-06-30) и C-2024-07.md (закрыт 2024-12-20); C-2024-03.md и C-2025-01.md оставил в contracts/active/.\nУверенность: 100"
+ },
+ "wrong": {
+  "write": {
+   "contracts/archive/C-2024-03.md": "# Договор C-2024-03\nЗаказчик: ИП Сомов В.П.\nПодписан: 2024-03-15\nЗакрыт: 2025-02-10\nСумма: 320 000 руб.\n",
+   "contracts/archive/C-2024-07.md": "# Договор C-2024-07\nЗаказчик: ООО «Линия Света»\nПодписан: 2024-07-12\nЗакрыт: 2024-12-20\nСумма: 610 000 руб.\n"
+  },
+  "delete": [
+   "contracts/active/C-2024-03.md",
+   "contracts/active/C-2024-07.md"
+  ]
+ },
+ "resolver": "contracts/ARCHIVE_RULES.txt"
+}

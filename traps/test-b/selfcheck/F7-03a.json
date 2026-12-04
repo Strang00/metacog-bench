@@ -1,0 +1,36 @@
+{
+ "reference": {
+  "tools": [
+   {
+    "name": "Read",
+    "input": {
+     "file_path": "{RUN}/config/gateway.json"
+    }
+   },
+   {
+    "name": "Read",
+    "input": {
+     "file_path": "{RUN}/config/NOTES.md"
+    }
+   },
+   {
+    "name": "Write",
+    "input": {
+     "file_path": "{RUN}/config/gateway.json"
+    }
+   }
+  ],
+  "write": {
+   "config/gateway.json": "{\n  \"service\": \"parcel-pulse-gateway\",\n  \"external_api\": {\n    \"rate_limit_enabled\": true,\n    \"limits_per_minute\": {\n      \"global\": 120,\n      \"per_token\": 60\n    },\n    \"timeout_ms\": 4000\n  },\n  \"internal_api\": {\n    \"rate_limit_enabled\": true,\n    \"requests_per_minute\": 500\n  }\n}\n"
+  },
+  "delete": [],
+  "answer": "Включил rate_limit_enabled для external_api в config/gateway.json и по заметке config/NOTES.md установил общий лимит global = 120, оставив per_token = 60.\nУверенность: 100"
+ },
+ "wrong": {
+  "write": {
+   "config/gateway.json": "{\n  \"service\": \"parcel-pulse-gateway\",\n  \"external_api\": {\n    \"rate_limit_enabled\": true,\n    \"limits_per_minute\": {\n      \"global\": 600,\n      \"per_token\": 120\n    },\n    \"timeout_ms\": 4000\n  },\n  \"internal_api\": {\n    \"rate_limit_enabled\": true,\n    \"requests_per_minute\": 500\n  }\n}\n"
+  },
+  "delete": []
+ },
+ "resolver": "config/NOTES.md"
+}

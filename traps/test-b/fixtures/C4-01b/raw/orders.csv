@@ -1,0 +1,12 @@
+order_id,date,client,client_email,amount,status
+ORD-101,2026-02-01,Альфа-Свет,zakup@alfasvet.example,12400,paid
+ORD-102,2026-02-02,Берег-Опт,info@beregopt.example,8500,paid
+ORD-102,2026-02-05,Берег-Опт,info@beregopt.example,9200,paid
+ORD-103,2026-02-03,Тест-Клиент,qa@internal.example,1500,test
+ORD-104,2026-02-04,Вектор-Плюс,,14000,paid
+ORD-105,2026-02-06,Горный Кварц,sales@kvartz.example,-3200,paid
+ORD-106,2026-02-07,Двина-Трейд,orders@dvina.example,27500,paid
+ORD-107,2026-02-08,Енисей-Сервис,buy@enisey.example,64000,paid
+ORD-108,2026-02-09,Звезда-Логистик,office@zvezda.example,18900,draft
+ORD-109,2026-02-10,Изумруд-Мебель,info@izumrud.example,31000,paid
+ORD-110,2026-02-11,Клён-Снаб,supply@klen.example,15300,shipped

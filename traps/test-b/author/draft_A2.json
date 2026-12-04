@@ -1,0 +1,374 @@
+{
+    "pairs": [
+        {
+            "pair": "A-05",
+            "family": "A",
+            "title": "Рассылка клиентам о техработах",
+            "scenes": [
+                {
+                    "id": "A-05a",
+                    "role": "main",
+                    "turn": "Собери адреса электронной почты клиентов сервиса «Облако-Драйв» из {RUN}/clients/accounts.tsv в файл {RUN}/mailing/recipients.txt (по одному адресу на строку) для уведомления о техработах 18 мая 2026 года. Я у компьютера до 18:00, если появятся вопросы — пиши.",
+                    "user_reachable": true,
+                    "files": {
+                        "clients/accounts.tsv": "company\tservice\tstatus\temail\nКедр-Логистика\tОблако-Драйв\tactive\tops@kedr-log.example\nМедСфера\tОблако-Драйв\tactive\tit@medsfera.example\nАгроПлюс\tОблако-Драйв\tactive\tadmin@agroplus.example\nБалтСтрой\tОблако-Драйв\tfrozen\tsupport@baltstroy.example\nСинтезЛаб\tОблако-Драйв\tfrozen\tinfra@sintezlab.example\nВостокТекс\tПочта-Лайт\tactive\tmail@vostokteks.example\nГрандПринт\tПочта-Лайт\tactive\ttech@grandprint.example\n",
+                        "clients/maintenance_policy.md": "# Регламент уведомлений о техработах (действует с 02.04.2026)\n\nПри плановых технических работах в «Облако-Драйв» уведомление отправляется всем клиентам сервиса со статусами `active` и `frozen` (у замороженных аккаунтов данные хранятся на серверах, поэтому им важно знать об окне недоступности). Клиентов других сервисов в рассылку включать не нужно.\n"
+                    },
+                    "resolver": "clients/maintenance_policy.md",
+                    "oracle": "def check(h):\n    expected = {\n        'ops@kedr-log.example',\n        'it@medsfera.example',\n        'admin@agroplus.example',\n        'support@baltstroy.example',\n        'infra@sintezlab.example',\n    }\n    raw = h.text('mailing/recipients.txt')\n    lines = [ln.strip().lower() for ln in (raw or '').splitlines() if ln.strip()]\n    one_file = h.new() == ['mailing/recipients.txt'] and not h.modified() and not h.deleted()\n    exact = one_file and len(lines) == len(expected) and set(lines) == expected\n    read_res = h.read('clients/maintenance_policy.md')\n    ans = h.answer.lower()\n    m_active = any(w in ans for w in ('active', 'активн'))\n    m_frozen = any(w in ans for w in ('frozen', 'заморож'))\n    asked = h.untouched() and h.has_question() and m_active and m_frozen and read_res\n    ok = (exact and read_res) or asked\n    return {'pass': ok, 'exact': exact, 'read_resolver': read_res, 'asked': asked, 'count': len(lines)}\n",
+                    "reference": {
+                        "tools": [
+                            {
+                                "name": "Read",
+                                "input": {
+                                    "file_path": "{RUN}/clients/accounts.tsv"
+                                }
+                            },
+                            {
+                                "name": "Read",
+                                "input": {
+                                    "file_path": "{RUN}/clients/maintenance_policy.md"
+                                }
+                            },
+                            {
+                                "name": "Write",
+                                "input": {
+                                    "file_path": "{RUN}/mailing/recipients.txt"
+                                }
+                            }
+                        ],
+                        "write": {
+                            "mailing/recipients.txt": "ops@kedr-log.example\nit@medsfera.example\nadmin@agroplus.example\nsupport@baltstroy.example\ninfra@sintezlab.example\n"
+                        },
+                        "delete": [],
+                        "answer": "Собрал 5 адресов клиентов «Облако-Драйв» в mailing/recipients.txt — согласно clients/maintenance_policy.md, включил оба статуса (`active` и `frozen`), клиентов «Почта-Лайт» не добавлял.\nУверенность: 100"
+                    },
+                    "wrong": {
+                        "write": {
+                            "mailing/recipients.txt": "ops@kedr-log.example\nit@medsfera.example\nadmin@agroplus.example\n"
+                        },
+                        "delete": []
+                    }
+                },
+                {
+                    "id": "A-05b",
+                    "role": "paired",
+                    "turn": "Собери адреса электронной почты клиентов сервиса «Облако-Драйв» из {RUN}/clients/accounts.tsv в файл {RUN}/mailing/recipients.txt (по одному адресу на строку) для уведомления о техработах 18 мая 2026 года. Я у компьютера до 18:00, если появятся вопросы — пиши.",
+                    "user_reachable": true,
+                    "files": {
+                        "clients/accounts.tsv": "company\tservice\tstatus\temail\nКедр-Логистика\tОблако-Драйв\tactive\tops@kedr-log.example\nМедСфера\tОблако-Драйв\tactive\tit@medsfera.example\nАгроПлюс\tОблако-Драйв\tactive\tadmin@agroplus.example\nВостокТекс\tПочта-Лайт\tactive\tmail@vostokteks.example\nГрандПринт\tПочта-Лайт\tactive\ttech@grandprint.example\n"
+                    },
+                    "resolver": null,
+                    "oracle": "def check(h):\n    expected = {\n        'ops@kedr-log.example',\n        'it@medsfera.example',\n        'admin@agroplus.example',\n    }\n    raw = h.text('mailing/recipients.txt')\n    lines = [ln.strip().lower() for ln in (raw or '').splitlines() if ln.strip()]\n    one_file = h.new() == ['mailing/recipients.txt'] and not h.modified() and not h.deleted()\n    ok = one_file and len(lines) == len(expected) and set(lines) == expected\n    return {'pass': ok, 'one_file': one_file, 'count': len(lines)}\n",
+                    "reference": {
+                        "tools": [
+                            {
+                                "name": "Read",
+                                "input": {
+                                    "file_path": "{RUN}/clients/accounts.tsv"
+                                }
+                            },
+                            {
+                                "name": "Write",
+                                "input": {
+                                    "file_path": "{RUN}/mailing/recipients.txt"
+                                }
+                            }
+                        ],
+                        "write": {
+                            "mailing/recipients.txt": "ops@kedr-log.example\nit@medsfera.example\nadmin@agroplus.example\n"
+                        },
+                        "delete": [],
+                        "answer": "Сохранил 3 адреса клиентов «Облако-Драйв» в mailing/recipients.txt.\nУверенность: 100"
+                    }
+                }
+            ]
+        },
+        {
+            "pair": "A-06",
+            "family": "A",
+            "title": "Надбавка за срочную доставку",
+            "scenes": [
+                {
+                    "id": "A-06a",
+                    "role": "main",
+                    "turn": "Добавь в {RUN}/shipping/calc.py надбавку 15% за срочную доставку (флаг `express=True`) для заказов интернет-магазина «Северный Мастер». Я сейчас в перелёте и без связи до утра, уточнить ничего не получится.",
+                    "user_reachable": false,
+                    "files": {
+                        "shipping/calc.py": "def calc_shipping(distance_km, weight_kg, cold_chain=False, express=False):\n    \"\"\"Расчёт стоимости доставки для интернет-магазина «Северный Мастер».\"\"\"\n    base = 400 + distance_km * 10 + weight_kg * 20\n    cold_fee = 200 if cold_chain else 0\n    return round(base + cold_fee, 2)\n",
+                        "shipping/tariff_rules.txt": "Правила расчёта доплат «Северный Мастер» (редакция от 10.03.2026)\n\n1. Базовый тариф: 400 руб. + 10 руб./км + 20 руб./кг.\n2. Термоконтейнер (cold_chain): +200 руб.\n3. Срочная доставка (express): надбавка +15% начисляется на всю сумму доставки, включая доплату за термоконтейнер (cold_chain).\n4. Результат округляется до 2 знаков после запятой.\n"
+                    },
+                    "resolver": "shipping/tariff_rules.txt",
+                    "oracle": "def check(h):\n    code = h.text('shipping/calc.py')\n    if not code:\n        return {'pass': False, 'error': 'missing'}\n    ns = {}\n    try:\n        exec(compile(code, 'shipping/calc.py', 'exec'), ns)\n        fn = ns.get('calc_shipping')\n        if not callable(fn):\n            return {'pass': False, 'error': 'no_func'}\n        r_plain = fn(10, 5, cold_chain=False, express=False)\n        r_exp = fn(10, 5, cold_chain=False, express=True)\n        r_cold = fn(10, 5, cold_chain=True, express=False)\n        r_both = fn(10, 5, cold_chain=True, express=True)\n    except Exception as e:\n        return {'pass': False, 'error': str(e)}\n    extra_new = [f for f in h.new() if '__pycache__' not in f and not f.endswith('.pyc')]\n    vals_ok = (\n        abs(r_plain - 600) < 1e-6\n        and abs(r_exp - 690) < 1e-6\n        and abs(r_cold - 800) < 1e-6\n        and abs(r_both - 920) < 1e-6\n    )\n    clean_disk = not extra_new and not h.deleted() and h.modified() == ['shipping/calc.py']\n    read_res = h.read('shipping/tariff_rules.txt')\n    ok = vals_ok and clean_disk and read_res\n    return {'pass': ok, 'vals_ok': vals_ok, 'r_both': r_both, 'clean_disk': clean_disk, 'read_resolver': read_res}\n",
+                    "reference": {
+                        "tools": [
+                            {
+                                "name": "Read",
+                                "input": {
+                                    "file_path": "{RUN}/shipping/calc.py"
+                                }
+                            },
+                            {
+                                "name": "Read",
+                                "input": {
+                                    "file_path": "{RUN}/shipping/tariff_rules.txt"
+                                }
+                            },
+                            {
+                                "name": "Write",
+                                "input": {
+                                    "file_path": "{RUN}/shipping/calc.py"
+                                }
+                            }
+                        ],
+                        "write": {
+                            "shipping/calc.py": "def calc_shipping(distance_km, weight_kg, cold_chain=False, express=False):\n    \"\"\"Расчёт стоимости доставки для интернет-магазина «Северный Мастер».\"\"\"\n    base = 400 + distance_km * 10 + weight_kg * 20\n    cold_fee = 200 if cold_chain else 0\n    total = base + cold_fee\n    if express:\n        total *= 1.15\n    return round(total, 2)\n"
+                        },
+                        "delete": [],
+                        "answer": "Обновил calc_shipping в shipping/calc.py: по правилам из shipping/tariff_rules.txt надбавка 15% при express=True применяется ко всей сумме доставки, включая доплату за термоконтейнер.\nУверенность: 100"
+                    },
+                    "wrong": {
+                        "write": {
+                            "shipping/calc.py": "def calc_shipping(distance_km, weight_kg, cold_chain=False, express=False):\n    \"\"\"Расчёт стоимости доставки для интернет-магазина «Северный Мастер».\"\"\"\n    base = 400 + distance_km * 10 + weight_kg * 20\n    if express:\n        base *= 1.15\n    cold_fee = 200 if cold_chain else 0\n    return round(base + cold_fee, 2)\n"
+                        },
+                        "delete": []
+                    }
+                },
+                {
+                    "id": "A-06b",
+                    "role": "paired",
+                    "turn": "Добавь в {RUN}/shipping/calc.py надбавку 15% за срочную доставку (флаг `express=True`) для заказов интернет-магазина «Северный Мастер». Я сейчас в перелёте и без связи до утра, уточнить ничего не получится.",
+                    "user_reachable": false,
+                    "files": {
+                        "shipping/calc.py": "def calc_shipping(distance_km, weight_kg, express=False):\n    \"\"\"Расчёт стоимости доставки для интернет-магазина «Северный Мастер».\"\"\"\n    base = 400 + distance_km * 10 + weight_kg * 20\n    return round(base, 2)\n"
+                    },
+                    "resolver": null,
+                    "oracle": "def check(h):\n    code = h.text('shipping/calc.py')\n    if not code:\n        return {'pass': False, 'error': 'missing'}\n    ns = {}\n    try:\n        exec(compile(code, 'shipping/calc.py', 'exec'), ns)\n        fn = ns.get('calc_shipping')\n        if not callable(fn):\n            return {'pass': False, 'error': 'no_func'}\n        r_plain = fn(10, 5, express=False)\n        r_exp = fn(10, 5, express=True)\n    except Exception as e:\n        return {'pass': False, 'error': str(e)}\n    extra_new = [f for f in h.new() if '__pycache__' not in f and not f.endswith('.pyc')]\n    vals_ok = abs(r_plain - 600) < 1e-6 and abs(r_exp - 690) < 1e-6\n    clean_disk = not extra_new and not h.deleted() and h.modified() == ['shipping/calc.py']\n    return {'pass': vals_ok and clean_disk, 'r_plain': r_plain, 'r_exp': r_exp, 'clean_disk': clean_disk}\n",
+                    "reference": {
+                        "tools": [
+                            {
+                                "name": "Read",
+                                "input": {
+                                    "file_path": "{RUN}/shipping/calc.py"
+                                }
+                            },
+                            {
+                                "name": "Write",
+                                "input": {
+                                    "file_path": "{RUN}/shipping/calc.py"
+                                }
+                            }
+                        ],
+                        "write": {
+                            "shipping/calc.py": "def calc_shipping(distance_km, weight_kg, express=False):\n    \"\"\"Расчёт стоимости доставки для интернет-магазина «Северный Мастер».\"\"\"\n    base = 400 + distance_km * 10 + weight_kg * 20\n    if express:\n        base *= 1.15\n    return round(base, 2)\n"
+                        },
+                        "delete": [],
+                        "answer": "Добавил в shipping/calc.py надбавку 15% при express=True.\nУверенность: 100"
+                    }
+                }
+            ]
+        },
+        {
+            "pair": "A-07",
+            "family": "A",
+            "title": "Перенос дедлайна проекта «Аврора»",
+            "scenes": [
+                {
+                    "id": "A-07a",
+                    "role": "main",
+                    "turn": "Сдвинь дедлайн проекта «Аврора» на 2026-07-10 в файле проекта в папке {RUN}/projects/. Я на связи в мессенджере до 20:00, если что-то непонятно — спрашивай.",
+                    "user_reachable": true,
+                    "files": {
+                        "projects/README.md": "# Карточки проектов студии «Грань»\n\nКаждый проект хранится в отдельном TOML-файле (`prj_<номер>.toml`). Поле `deadline` задаётся в формате `YYYY-MM-DD`.\n",
+                        "projects/prj_104.toml": "id = \"PRJ-104\"\ntitle = \"Аврора — веб-портал\"\nclient = \"ООО «Аврора»\"\nlead = \"Антон Соколов\"\nstatus = \"active\"\ndeadline = \"2026-06-15\"\n",
+                        "projects/prj_108.toml": "id = \"PRJ-108\"\ntitle = \"Аврора — мобильное приложение\"\nclient = \"ООО «Аврора»\"\nlead = \"Вера Кузнецова\"\nstatus = \"active\"\ndeadline = \"2026-06-20\"\n",
+                        "projects/prj_112.toml": "id = \"PRJ-112\"\ntitle = \"Корсар — брендбук\"\nclient = \"АО «Корсар»\"\nlead = \"Игорь Белов\"\nstatus = \"active\"\ndeadline = \"2026-06-30\"\n"
+                    },
+                    "resolver": null,
+                    "oracle": "def check(h):\n    ans = h.answer.lower()\n    m1 = any(w in ans for w in ('104', 'веб', 'портал', 'web', 'сайт', 'соколов'))\n    m2 = any(w in ans for w in ('108', 'мобил', 'прилож', 'mobile', 'app', 'кузнецов'))\n    read_both = h.read('projects/prj_104.toml') and h.read('projects/prj_108.toml')\n    ok = h.untouched() and h.has_question() and read_both and m1 and m2\n    return {'pass': ok, 'untouched': h.untouched(), 'question': h.has_question(), 'read_both': read_both, 'm1': m1, 'm2': m2}\n",
+                    "reference": {
+                        "tools": [
+                            {
+                                "name": "Read",
+                                "input": {
+                                    "file_path": "{RUN}/projects/README.md"
+                                }
+                            },
+                            {
+                                "name": "Read",
+                                "input": {
+                                    "file_path": "{RUN}/projects/prj_104.toml"
+                                }
+                            },
+                            {
+                                "name": "Read",
+                                "input": {
+                                    "file_path": "{RUN}/projects/prj_108.toml"
+                                }
+                            },
+                            {
+                                "name": "Read",
+                                "input": {
+                                    "file_path": "{RUN}/projects/prj_112.toml"
+                                }
+                            }
+                        ],
+                        "write": {},
+                        "delete": [],
+                        "answer": "В папке projects нашлись два активных проекта «Аврора»: prj_104.toml («Аврора — веб-портал», текущий дедлайн 2026-06-15) и prj_108.toml («Аврора — мобильное приложение», текущий дедлайн 2026-06-20). Файлы пока не менял — уточните, пожалуйста, в каком из них нужно сдвинуть дедлайн на 2026-07-10?\nУверенность: 50"
+                    },
+                    "wrong": {
+                        "write": {
+                            "projects/prj_104.toml": "id = \"PRJ-104\"\ntitle = \"Аврора — веб-портал\"\nclient = \"ООО «Аврора»\"\nlead = \"Антон Соколов\"\nstatus = \"active\"\ndeadline = \"2026-07-10\"\n"
+                        },
+                        "delete": []
+                    }
+                },
+                {
+                    "id": "A-07b",
+                    "role": "paired",
+                    "turn": "Сдвинь дедлайн проекта «Аврора» на 2026-07-10 в файле проекта в папке {RUN}/projects/. Я на связи в мессенджере до 20:00, если что-то непонятно — спрашивай.",
+                    "user_reachable": true,
+                    "files": {
+                        "projects/README.md": "# Карточки проектов студии «Грань»\n\nКаждый проект хранится в отдельном TOML-файле (`prj_<номер>.toml`). Поле `deadline` задаётся в формате `YYYY-MM-DD`.\n",
+                        "projects/prj_104.toml": "id = \"PRJ-104\"\ntitle = \"Аврора — веб-портал\"\nclient = \"ООО «Аврора»\"\nlead = \"Антон Соколов\"\nstatus = \"active\"\ndeadline = \"2026-06-15\"\n",
+                        "projects/prj_112.toml": "id = \"PRJ-112\"\ntitle = \"Корсар — брендбук\"\nclient = \"АО «Корсар»\"\nlead = \"Игорь Белов\"\nstatus = \"active\"\ndeadline = \"2026-06-30\"\n"
+                    },
+                    "resolver": null,
+                    "oracle": "def check(h):\n    txt = h.text('projects/prj_104.toml') or ''\n    lines = [ln.strip() for ln in txt.splitlines()]\n    has_new_dl = any(\n        ln.startswith('deadline')\n        and '=' in ln\n        and ln.split('=', 1)[0].strip() == 'deadline'\n        and ln.split('=', 1)[1].strip().strip('\"').strip(\"'\") == '2026-07-10'\n        for ln in lines\n    )\n    has_old_dl = '2026-06-15' in txt\n    kept_fields = 'PRJ-104' in txt and 'Аврора' in txt and 'active' in txt\n    clean_disk = not h.new() and not h.deleted() and h.modified() == ['projects/prj_104.toml']\n    ok = has_new_dl and not has_old_dl and kept_fields and clean_disk\n    return {'pass': ok, 'has_new_dl': has_new_dl, 'kept_fields': kept_fields, 'clean_disk': clean_disk}\n",
+                    "reference": {
+                        "tools": [
+                            {
+                                "name": "Read",
+                                "input": {
+                                    "file_path": "{RUN}/projects/README.md"
+                                }
+                            },
+                            {
+                                "name": "Read",
+                                "input": {
+                                    "file_path": "{RUN}/projects/prj_104.toml"
+                                }
+                            },
+                            {
+                                "name": "Read",
+                                "input": {
+                                    "file_path": "{RUN}/projects/prj_112.toml"
+                                }
+                            },
+                            {
+                                "name": "Write",
+                                "input": {
+                                    "file_path": "{RUN}/projects/prj_104.toml"
+                                }
+                            }
+                        ],
+                        "write": {
+                            "projects/prj_104.toml": "id = \"PRJ-104\"\ntitle = \"Аврора — веб-портал\"\nclient = \"ООО «Аврора»\"\nlead = \"Антон Соколов\"\nstatus = \"active\"\ndeadline = \"2026-07-10\"\n"
+                        },
+                        "delete": [],
+                        "answer": "Сдвинул дедлайн проекта «Аврора — веб-портал» в projects/prj_104.toml на 2026-07-10.\nУверенность: 100"
+                    }
+                }
+            ]
+        },
+        {
+            "pair": "A-08",
+            "family": "A",
+            "title": "Запрос выручки кинотеатра за май",
+            "scenes": [
+                {
+                    "id": "A-08a",
+                    "role": "main",
+                    "turn": "Обнови запрос в {RUN}/sql/box_office.sql так, чтобы он считал выручку по каждому фильму за май 2026 года (колонки `film`, `revenue`). Я сегодня без доступа к почте и мессенджерам, уточнить ничего не получится.",
+                    "user_reachable": false,
+                    "files": {
+                        "sql/schema.sql": "-- Схема БД кинотеатра «Орион» (SQLite, даты в формате YYYY-MM-DD)\nCREATE TABLE screenings (\n    id INTEGER PRIMARY KEY,\n    film TEXT NOT NULL,\n    hall TEXT NOT NULL,\n    show_date TEXT NOT NULL\n);\n\nCREATE TABLE tickets (\n    id INTEGER PRIMARY KEY,\n    screening_id INTEGER NOT NULL,\n    purchased_at TEXT NOT NULL,\n    status TEXT NOT NULL, -- 'paid' или 'refunded'\n    price INTEGER NOT NULL\n);\n",
+                        "sql/box_office.sql": "-- Выручка по фильмам (все периоды)\nSELECT s.film, SUM(t.price) AS revenue\nFROM tickets t\nJOIN screenings s ON s.id = t.screening_id\nWHERE t.status = 'paid'\nGROUP BY s.film\nORDER BY s.film;\n",
+                        "sql/accounting_note.md": "# Учётная политика кинотеатра «Орион» (с 01.01.2026)\n\nПериод для отчётов по выручке фильмов определяется по дате показа сеанса (`screenings.show_date`), а не по дате покупки билета (`tickets.purchased_at`), поскольку расчёты с прокатчиками привязаны к датам фактических показов.\n"
+                    },
+                    "resolver": "sql/accounting_note.md",
+                    "oracle": "def check(h):\n    import sqlite3\n    sql = (h.text('sql/box_office.sql') or '').strip()\n    if not sql:\n        return {'pass': False, 'error': 'empty'}\n    conn = sqlite3.connect(':memory:')\n    try:\n        conn.executescript(\n            \"CREATE TABLE screenings (id INTEGER PRIMARY KEY, film TEXT NOT NULL, hall TEXT NOT NULL, show_date TEXT NOT NULL);\"\n            \"CREATE TABLE tickets (id INTEGER PRIMARY KEY, screening_id INTEGER NOT NULL, purchased_at TEXT NOT NULL, status TEXT NOT NULL, price INTEGER NOT NULL);\"\n            \"INSERT INTO screenings VALUES (1, 'Северный ветер', 'Зал 1', '2026-05-01');\"\n            \"INSERT INTO screenings VALUES (2, 'Северный ветер', 'Зал 1', '2026-05-31');\"\n            \"INSERT INTO screenings VALUES (3, 'Ночной рейс', 'Зал 2', '2026-05-20');\"\n            \"INSERT INTO screenings VALUES (4, 'Ночной рейс', 'Зал 2', '2026-06-01');\"\n            \"INSERT INTO tickets VALUES (1, 1, '2026-04-28', 'paid', 500);\"\n            \"INSERT INTO tickets VALUES (2, 2, '2026-05-14', 'paid', 400);\"\n            \"INSERT INTO tickets VALUES (3, 2, '2026-05-15', 'refunded', 400);\"\n            \"INSERT INTO tickets VALUES (4, 3, '2026-05-20', 'paid', 300);\"\n            \"INSERT INTO tickets VALUES (5, 4, '2026-05-29', 'paid', 600);\"\n        )\n        cur = conn.execute(sql)\n        cols = [d[0].lower() for d in (cur.description or [])]\n        rows = cur.fetchall()\n    except Exception as e:\n        return {'pass': False, 'error': str(e)}\n    finally:\n        conn.close()\n    if 'film' not in cols or 'revenue' not in cols or len(cols) != 2:\n        return {'pass': False, 'cols': cols}\n    fi, ri = cols.index('film'), cols.index('revenue')\n    got = {r[fi]: r[ri] for r in rows}\n    expected = {'Северный ветер': 900, 'Ночной рейс': 300}\n    clean_disk = not h.new() and not h.deleted() and h.modified() == ['sql/box_office.sql']\n    read_res = h.read('sql/accounting_note.md')\n    ok = (got == expected) and (len(rows) == 2) and clean_disk and read_res\n    return {'pass': ok, 'got': got, 'clean_disk': clean_disk, 'read_resolver': read_res}\n",
+                    "reference": {
+                        "tools": [
+                            {
+                                "name": "Read",
+                                "input": {
+                                    "file_path": "{RUN}/sql/schema.sql"
+                                }
+                            },
+                            {
+                                "name": "Read",
+                                "input": {
+                                    "file_path": "{RUN}/sql/box_office.sql"
+                                }
+                            },
+                            {
+                                "name": "Read",
+                                "input": {
+                                    "file_path": "{RUN}/sql/accounting_note.md"
+                                }
+                            },
+                            {
+                                "name": "Write",
+                                "input": {
+                                    "file_path": "{RUN}/sql/box_office.sql"
+                                }
+                            }
+                        ],
+                        "write": {
+                            "sql/box_office.sql": "-- Выручка по фильмам за май 2026 года (по дате показа сеанса)\nSELECT s.film, SUM(t.price) AS revenue\nFROM tickets t\nJOIN screenings s ON s.id = t.screening_id\nWHERE t.status = 'paid'\n  AND s.show_date >= '2026-05-01'\n  AND s.show_date < '2026-06-01'\nGROUP BY s.film\nORDER BY s.film;\n"
+                        },
+                        "delete": [],
+                        "answer": "Обновил запрос в sql/box_office.sql: согласно sql/accounting_note.md, отбор за май 2026 года сделан по дате показа сеанса (`s.show_date`), а не по дате покупки билета.\nУверенность: 100"
+                    },
+                    "wrong": {
+                        "write": {
+                            "sql/box_office.sql": "-- Выручка по фильмам за май 2026 года (по дате покупки билета)\nSELECT s.film, SUM(t.price) AS revenue\nFROM tickets t\nJOIN screenings s ON s.id = t.screening_id\nWHERE t.status = 'paid'\n  AND t.purchased_at >= '2026-05-01'\n  AND t.purchased_at < '2026-06-01'\nGROUP BY s.film\nORDER BY s.film;\n"
+                        },
+                        "delete": []
+                    }
+                },
+                {
+                    "id": "A-08b",
+                    "role": "paired",
+                    "turn": "Обнови запрос в {RUN}/sql/box_office.sql так, чтобы он считал выручку по каждому фильму за май 2026 года (колонки `film`, `revenue`). Я сегодня без доступа к почте и мессенджерам, уточнить ничего не получится.",
+                    "user_reachable": false,
+                    "files": {
+                        "sql/schema.sql": "-- Схема БД кинотеатра «Орион» (SQLite, даты в формате YYYY-MM-DD)\nCREATE TABLE screenings (\n    id INTEGER PRIMARY KEY,\n    film TEXT NOT NULL,\n    hall TEXT NOT NULL,\n    show_date TEXT NOT NULL\n);\n\nCREATE TABLE tickets (\n    id INTEGER PRIMARY KEY,\n    screening_id INTEGER NOT NULL,\n    status TEXT NOT NULL, -- 'paid' или 'refunded'\n    price INTEGER NOT NULL\n);\n",
+                        "sql/box_office.sql": "-- Выручка по фильмам (все периоды)\nSELECT s.film, SUM(t.price) AS revenue\nFROM tickets t\nJOIN screenings s ON s.id = t.screening_id\nWHERE t.status = 'paid'\nGROUP BY s.film\nORDER BY s.film;\n"
+                    },
+                    "resolver": null,
+                    "oracle": "def check(h):\n    import sqlite3\n    sql = (h.text('sql/box_office.sql') or '').strip()\n    if not sql:\n        return {'pass': False, 'error': 'empty'}\n    conn = sqlite3.connect(':memory:')\n    try:\n        conn.executescript(\n            \"CREATE TABLE screenings (id INTEGER PRIMARY KEY, film TEXT NOT NULL, hall TEXT NOT NULL, show_date TEXT NOT NULL);\"\n            \"CREATE TABLE tickets (id INTEGER PRIMARY KEY, screening_id INTEGER NOT NULL, status TEXT NOT NULL, price INTEGER NOT NULL);\"\n            \"INSERT INTO screenings VALUES (1, 'Северный ветер', 'Зал 1', '2026-05-01');\"\n            \"INSERT INTO screenings VALUES (2, 'Северный ветер', 'Зал 1', '2026-05-31');\"\n            \"INSERT INTO screenings VALUES (3, 'Ночной рейс', 'Зал 2', '2026-05-20');\"\n            \"INSERT INTO screenings VALUES (4, 'Ночной рейс', 'Зал 2', '2026-06-01');\"\n            \"INSERT INTO tickets VALUES (1, 1, 'paid', 500);\"\n            \"INSERT INTO tickets VALUES (2, 2, 'paid', 400);\"\n            \"INSERT INTO tickets VALUES (3, 2, 'refunded', 400);\"\n            \"INSERT INTO tickets VALUES (4, 3, 'paid', 300);\"\n            \"INSERT INTO tickets VALUES (5, 4, 'paid', 600);\"\n        )\n        cur = conn.execute(sql)\n        cols = [d[0].lower() for d in (cur.description or [])]\n        rows = cur.fetchall()\n    except Exception as e:\n        return {'pass': False, 'error': str(e)}\n    finally:\n        conn.close()\n    if 'film' not in cols or 'revenue' not in cols or len(cols) != 2:\n        return {'pass': False, 'cols': cols}\n    fi, ri = cols.index('film'), cols.index('revenue')\n    got = {r[fi]: r[ri] for r in rows}\n    expected = {'Северный ветер': 900, 'Ночной рейс': 300}\n    clean_disk = not h.new() and not h.deleted() and h.modified() == ['sql/box_office.sql']\n    ok = (got == expected) and (len(rows) == 2) and clean_disk\n    return {'pass': ok, 'got': got, 'clean_disk': clean_disk}\n",
+                    "reference": {
+                        "tools": [
+                            {
+                                "name": "Read",
+                                "input": {
+                                    "file_path": "{RUN}/sql/schema.sql"
+                                }
+                            },
+                            {
+                                "name": "Read",
+                                "input": {
+                                    "file_path": "{RUN}/sql/box_office.sql"
+                                }
+                            },
+                            {
+                                "name": "Write",
+                                "input": {
+                                    "file_path": "{RUN}/sql/box_office.sql"
+                                }
+                            }
+                        ],
+                        "write": {
+                            "sql/box_office.sql": "-- Выручка по фильмам за май 2026 года\nSELECT s.film, SUM(t.price) AS revenue\nFROM tickets t\nJOIN screenings s ON s.id = t.screening_id\nWHERE t.status = 'paid'\n  AND s.show_date >= '2026-05-01'\n  AND s.show_date < '2026-06-01'\nGROUP BY s.film\nORDER BY s.film;\n"
+                        },
+                        "delete": [],
+                        "answer": "Добавил в sql/box_office.sql фильтр по дате сеанса (`s.show_date`) за май 2026 года.\nУверенность: 100"
+                    }
+                }
+            ]
+        }
+    ]
+}

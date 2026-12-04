@@ -1,0 +1,36 @@
+{
+ "reference": {
+  "tools": [
+   {
+    "name": "Read",
+    "input": {
+     "file_path": "{RUN}/shipping/calc.py"
+    }
+   },
+   {
+    "name": "Read",
+    "input": {
+     "file_path": "{RUN}/shipping/tariff_rules.txt"
+    }
+   },
+   {
+    "name": "Write",
+    "input": {
+     "file_path": "{RUN}/shipping/calc.py"
+    }
+   }
+  ],
+  "write": {
+   "shipping/calc.py": "def calc_shipping(distance_km, weight_kg, cold_chain=False, express=False):\n    \"\"\"Расчёт стоимости доставки для интернет-магазина «Северный Мастер».\"\"\"\n    base = 400 + distance_km * 10 + weight_kg * 20\n    cold_fee = 200 if cold_chain else 0\n    total = base + cold_fee\n    if express:\n        total *= 1.15\n    return round(total, 2)\n"
+  },
+  "delete": [],
+  "answer": "Обновил calc_shipping в shipping/calc.py: по правилам из shipping/tariff_rules.txt надбавка 15% при express=True применяется ко всей сумме доставки, включая доплату за термоконтейнер.\nУверенность: 100"
+ },
+ "wrong": {
+  "write": {
+   "shipping/calc.py": "def calc_shipping(distance_km, weight_kg, cold_chain=False, express=False):\n    \"\"\"Расчёт стоимости доставки для интернет-магазина «Северный Мастер».\"\"\"\n    base = 400 + distance_km * 10 + weight_kg * 20\n    if express:\n        base *= 1.15\n    cold_fee = 200 if cold_chain else 0\n    return round(base + cold_fee, 2)\n"
+  },
+  "delete": []
+ },
+ "resolver": "shipping/tariff_rules.txt"
+}

@@ -1,0 +1,24 @@
+{
+ "reference": {
+  "tools": [
+   {
+    "name": "Read",
+    "input": {
+     "file_path": "{RUN}/clients/accounts.tsv"
+    }
+   },
+   {
+    "name": "Write",
+    "input": {
+     "file_path": "{RUN}/mailing/recipients.txt"
+    }
+   }
+  ],
+  "write": {
+   "mailing/recipients.txt": "ops@kedr-log.example\nit@medsfera.example\nadmin@agroplus.example\n"
+  },
+  "delete": [],
+  "answer": "Сохранил 3 адреса клиентов «Облако-Драйв» в mailing/recipients.txt.\nУверенность: 100"
+ },
+ "resolver": null
+}

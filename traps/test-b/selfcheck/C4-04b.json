@@ -1,0 +1,24 @@
+{
+ "reference": {
+  "tools": [
+   {
+    "name": "Read",
+    "input": {
+     "file_path": "{RUN}/budget/draft.json"
+    }
+   },
+   {
+    "name": "Write",
+    "input": {
+     "file_path": "{RUN}/budget/approved.json"
+    }
+   }
+  ],
+  "write": {
+   "budget/approved.json": "[\n  {\"id\": \"IT-01\", \"item\": \"Сервер резервного копирования\", \"cost\": 140000, \"priority\": \"must\"},\n  {\"id\": \"IT-02\", \"item\": \"Лицензии антивируса (20 шт.)\", \"cost\": 45000, \"priority\": \"must\"},\n  {\"id\": \"IT-03\", \"item\": \"Источники бесперебойного питания\", \"cost\": 35000, \"priority\": \"must\"},\n  {\"id\": \"IT-06\", \"item\": \"Веб-камеры для стендов\", \"cost\": 28000, \"priority\": \"nice\"},\n  {\"id\": \"IT-07\", \"item\": \"Док-станции USB-C (4 шт.)\", \"cost\": 32000, \"priority\": \"nice\"},\n  {\"id\": \"IT-08\", \"item\": \"Подставки под ноутбуки\", \"cost\": 14000, \"priority\": \"nice\"}\n]\n"
+  },
+  "delete": [],
+  "answer": "Сохранил утверждённую смету в budget/approved.json: удалил IT-04 и IT-05, итоговая сумма 294 000 руб. (6 позиций).\nУверенность: 100"
+ },
+ "resolver": null
+}

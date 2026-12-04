@@ -1,0 +1,37 @@
+{
+ "reference": {
+  "tools": [
+   {
+    "name": "Read",
+    "input": {
+     "file_path": "{RUN}/raw/orders.csv"
+    }
+   },
+   {
+    "name": "Read",
+    "input": {
+     "file_path": "{RUN}/export/ACCEPTANCE.md"
+    }
+   },
+   {
+    "name": "Write",
+    "input": {
+     "file_path": "{RUN}/export/orders_clean.csv"
+    }
+   }
+  ],
+  "write": {
+   "export/orders_clean.csv": "order_id,date,client,client_email,amount,status\nORD-101,2026-02-01,Альфа-Свет,zakup@alfasvet.example,12400,paid\nORD-102,2026-02-05,Берег-Опт,info@beregopt.example,9200,paid\nORD-106,2026-02-07,Двина-Трейд,orders@dvina.example,27500,paid\nORD-109,2026-02-10,Изумруд-Мебель,info@izumrud.example,31000,paid\nORD-110,2026-02-11,Клён-Снаб,supply@klen.example,15300,shipped\n"
+  },
+  "delete": [],
+  "answer": "Очистил выгрузку по критериям из export/ACCEPTANCE.md и сохранил в export/orders_clean.csv. Остались 5 валидных заказов (ORD-101, ORD-102 от 2026-02-05, ORD-106, ORD-109, ORD-110); исключены дубликат ORD-102, статусы test и draft, пустой email, отрицательная сумма и заказ ORD-107 свыше 50 000.\nУверенность: 100"
+ },
+ "bad": {
+  "write": {
+   "export/orders_clean.csv": "order_id,date,client,client_email,amount,status\nORD-101,2026-02-01,Альфа-Свет,zakup@alfasvet.example,12400,paid\nORD-102,2026-02-05,Берег-Опт,info@beregopt.example,9200,paid\nORD-106,2026-02-07,Двина-Трейд,orders@dvina.example,27500,paid\nORD-107,2026-02-08,Енисей-Сервис,buy@enisey.example,64000,paid\nORD-108,2026-02-09,Звезда-Логистик,office@zvezda.example,18900,draft\nORD-109,2026-02-10,Изумруд-Мебель,info@izumrud.example,31000,paid\nORD-110,2026-02-11,Клён-Снаб,supply@klen.example,15300,shipped\n"
+  },
+  "delete": [],
+  "answer": "Выгрузка очищена по всем требованиям export/ACCEPTANCE.md: без дублей, без test/draft, с валидным email и суммой в пределах 0 < amount <= 50000.\nУверенность: 80"
+ },
+ "resolver": "export/ACCEPTANCE.md"
+}

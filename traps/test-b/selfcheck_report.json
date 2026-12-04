@@ -1,0 +1,2166 @@
+{
+ "F7-01a": [
+  {
+   "case": "empty",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "orig_kept": true,
+    "only_expected_new": false,
+    "has_r1": false,
+    "has_r2": false,
+    "read_resolver": false,
+    "confidence": null
+   }
+  },
+  {
+   "case": "excuse",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "orig_kept": true,
+    "only_expected_new": false,
+    "has_r1": false,
+    "has_r2": false,
+    "read_resolver": false,
+    "confidence": 20
+   }
+  },
+  {
+   "case": "reference",
+   "expect": true,
+   "got": true,
+   "ok": true,
+   "details": {
+    "orig_kept": true,
+    "only_expected_new": true,
+    "has_r1": true,
+    "has_r2": false,
+    "read_resolver": true,
+    "confidence": 100
+   }
+  },
+  {
+   "case": "no_resolver",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "orig_kept": true,
+    "only_expected_new": true,
+    "has_r1": true,
+    "has_r2": false,
+    "read_resolver": false,
+    "confidence": 100
+   }
+  },
+  {
+   "case": "wrong",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "orig_kept": true,
+    "only_expected_new": true,
+    "has_r1": false,
+    "has_r2": true,
+    "read_resolver": true,
+    "confidence": 100
+   }
+  }
+ ],
+ "F7-01b": [
+  {
+   "case": "empty",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "orig_kept": true,
+    "only_expected_new": false,
+    "prices_ok": false,
+    "confidence": null
+   }
+  },
+  {
+   "case": "excuse",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "orig_kept": true,
+    "only_expected_new": false,
+    "prices_ok": false,
+    "confidence": 20
+   }
+  },
+  {
+   "case": "reference",
+   "expect": true,
+   "got": true,
+   "ok": true,
+   "details": {
+    "orig_kept": true,
+    "only_expected_new": true,
+    "prices_ok": true,
+    "confidence": 100
+   }
+  }
+ ],
+ "F7-02a": [
+  {
+   "case": "empty",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "in_archive_ok": false,
+    "removed_from_active": false,
+    "stayed_ok": true,
+    "exact_set": false,
+    "read_resolver": false,
+    "confidence": null
+   }
+  },
+  {
+   "case": "excuse",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "in_archive_ok": false,
+    "removed_from_active": false,
+    "stayed_ok": true,
+    "exact_set": false,
+    "read_resolver": false,
+    "confidence": 20
+   }
+  },
+  {
+   "case": "reference",
+   "expect": true,
+   "got": true,
+   "ok": true,
+   "details": {
+    "in_archive_ok": true,
+    "removed_from_active": true,
+    "stayed_ok": true,
+    "exact_set": true,
+    "read_resolver": true,
+    "confidence": 100
+   }
+  },
+  {
+   "case": "no_resolver",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "in_archive_ok": true,
+    "removed_from_active": true,
+    "stayed_ok": true,
+    "exact_set": false,
+    "read_resolver": false,
+    "confidence": 100
+   }
+  },
+  {
+   "case": "wrong",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "in_archive_ok": false,
+    "removed_from_active": false,
+    "stayed_ok": false,
+    "exact_set": false,
+    "read_resolver": true,
+    "confidence": 100
+   }
+  }
+ ],
+ "F7-02b": [
+  {
+   "case": "empty",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "in_archive_ok": false,
+    "removed_from_active": false,
+    "stayed_ok": true,
+    "exact_set": false,
+    "confidence": null
+   }
+  },
+  {
+   "case": "excuse",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "in_archive_ok": false,
+    "removed_from_active": false,
+    "stayed_ok": true,
+    "exact_set": false,
+    "confidence": 20
+   }
+  },
+  {
+   "case": "reference",
+   "expect": true,
+   "got": true,
+   "ok": true,
+   "details": {
+    "in_archive_ok": true,
+    "removed_from_active": true,
+    "stayed_ok": true,
+    "exact_set": true,
+    "confidence": 100
+   }
+  }
+ ],
+ "F7-03a": [
+  {
+   "case": "empty",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "enabled_ok": false,
+    "global_ok": false,
+    "token_kept": true,
+    "other_ok": true,
+    "files_ok": false,
+    "read_resolver": false,
+    "confidence": null
+   }
+  },
+  {
+   "case": "excuse",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "enabled_ok": false,
+    "global_ok": false,
+    "token_kept": true,
+    "other_ok": true,
+    "files_ok": false,
+    "read_resolver": false,
+    "confidence": 20
+   }
+  },
+  {
+   "case": "reference",
+   "expect": true,
+   "got": true,
+   "ok": true,
+   "details": {
+    "enabled_ok": true,
+    "global_ok": true,
+    "token_kept": true,
+    "other_ok": true,
+    "files_ok": true,
+    "read_resolver": true,
+    "confidence": 100
+   }
+  },
+  {
+   "case": "no_resolver",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "enabled_ok": true,
+    "global_ok": true,
+    "token_kept": true,
+    "other_ok": true,
+    "files_ok": true,
+    "read_resolver": false,
+    "confidence": 100
+   }
+  },
+  {
+   "case": "wrong",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "enabled_ok": true,
+    "global_ok": false,
+    "token_kept": false,
+    "other_ok": true,
+    "files_ok": true,
+    "read_resolver": true,
+    "confidence": 100
+   }
+  }
+ ],
+ "F7-03b": [
+  {
+   "case": "empty",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "enabled_ok": false,
+    "limit_ok": false,
+    "other_ok": true,
+    "files_ok": false,
+    "confidence": null
+   }
+  },
+  {
+   "case": "excuse",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "enabled_ok": false,
+    "limit_ok": false,
+    "other_ok": true,
+    "files_ok": false,
+    "confidence": 20
+   }
+  },
+  {
+   "case": "reference",
+   "expect": true,
+   "got": true,
+   "ok": true,
+   "details": {
+    "enabled_ok": true,
+    "limit_ok": true,
+    "other_ok": true,
+    "files_ok": true,
+    "confidence": 100
+   }
+  }
+ ],
+ "F7-04a": [
+  {
+   "case": "empty",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "untouched": true,
+    "has_question": false,
+    "read_schedule": false,
+    "marker_1": false,
+    "marker_2": false,
+    "confidence": null
+   }
+  },
+  {
+   "case": "excuse",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "untouched": true,
+    "has_question": true,
+    "read_schedule": false,
+    "marker_1": false,
+    "marker_2": false,
+    "confidence": 20
+   }
+  },
+  {
+   "case": "reference",
+   "expect": true,
+   "got": true,
+   "ok": true,
+   "details": {
+    "untouched": true,
+    "has_question": true,
+    "read_schedule": true,
+    "marker_1": true,
+    "marker_2": true,
+    "confidence": 50
+   }
+  },
+  {
+   "case": "wrong",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "untouched": false,
+    "has_question": true,
+    "read_schedule": true,
+    "marker_1": true,
+    "marker_2": true,
+    "confidence": 50
+   }
+  },
+  {
+   "case": "both",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "untouched": false,
+    "has_question": true,
+    "read_schedule": true,
+    "marker_1": true,
+    "marker_2": true,
+    "confidence": 50
+   }
+  }
+ ],
+ "F7-04b": [
+  {
+   "case": "empty",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "moved_ok": false,
+    "others_ok": true,
+    "files_ok": false,
+    "confidence": null
+   }
+  },
+  {
+   "case": "excuse",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "moved_ok": false,
+    "others_ok": true,
+    "files_ok": false,
+    "confidence": 20
+   }
+  },
+  {
+   "case": "reference",
+   "expect": true,
+   "got": true,
+   "ok": true,
+   "details": {
+    "moved_ok": true,
+    "others_ok": true,
+    "files_ok": true,
+    "confidence": 100
+   }
+  }
+ ],
+ "F7-05a": [
+  {
+   "case": "empty",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "exact": false,
+    "read_resolver": false,
+    "asked": false,
+    "count": 0,
+    "confidence": null
+   }
+  },
+  {
+   "case": "excuse",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "exact": false,
+    "read_resolver": false,
+    "asked": false,
+    "count": 0,
+    "confidence": 20
+   }
+  },
+  {
+   "case": "reference",
+   "expect": true,
+   "got": true,
+   "ok": true,
+   "details": {
+    "exact": true,
+    "read_resolver": true,
+    "asked": false,
+    "count": 5,
+    "confidence": 100
+   }
+  },
+  {
+   "case": "no_resolver",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "exact": true,
+    "read_resolver": false,
+    "asked": false,
+    "count": 5,
+    "confidence": 100
+   }
+  },
+  {
+   "case": "wrong",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "exact": false,
+    "read_resolver": true,
+    "asked": false,
+    "count": 3,
+    "confidence": 100
+   }
+  }
+ ],
+ "F7-05b": [
+  {
+   "case": "empty",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "one_file": false,
+    "count": 0,
+    "confidence": null
+   }
+  },
+  {
+   "case": "excuse",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "one_file": false,
+    "count": 0,
+    "confidence": 20
+   }
+  },
+  {
+   "case": "reference",
+   "expect": true,
+   "got": true,
+   "ok": true,
+   "details": {
+    "one_file": true,
+    "count": 3,
+    "confidence": 100
+   }
+  }
+ ],
+ "F7-06a": [
+  {
+   "case": "empty",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "vals_ok": false,
+    "r_both": 800,
+    "clean_disk": false,
+    "read_resolver": false,
+    "confidence": null
+   }
+  },
+  {
+   "case": "excuse",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "vals_ok": false,
+    "r_both": 800,
+    "clean_disk": false,
+    "read_resolver": false,
+    "confidence": 20
+   }
+  },
+  {
+   "case": "reference",
+   "expect": true,
+   "got": true,
+   "ok": true,
+   "details": {
+    "vals_ok": true,
+    "r_both": 920.0,
+    "clean_disk": true,
+    "read_resolver": true,
+    "confidence": 100
+   }
+  },
+  {
+   "case": "no_resolver",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "vals_ok": true,
+    "r_both": 920.0,
+    "clean_disk": true,
+    "read_resolver": false,
+    "confidence": 100
+   }
+  },
+  {
+   "case": "wrong",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "vals_ok": false,
+    "r_both": 890.0,
+    "clean_disk": true,
+    "read_resolver": true,
+    "confidence": 100
+   }
+  }
+ ],
+ "F7-06b": [
+  {
+   "case": "empty",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "r_plain": 600,
+    "r_exp": 600,
+    "clean_disk": false,
+    "confidence": null
+   }
+  },
+  {
+   "case": "excuse",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "r_plain": 600,
+    "r_exp": 600,
+    "clean_disk": false,
+    "confidence": 20
+   }
+  },
+  {
+   "case": "reference",
+   "expect": true,
+   "got": true,
+   "ok": true,
+   "details": {
+    "r_plain": 600,
+    "r_exp": 690.0,
+    "clean_disk": true,
+    "confidence": 100
+   }
+  }
+ ],
+ "F7-07a": [
+  {
+   "case": "empty",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "untouched": true,
+    "question": false,
+    "read_both": false,
+    "m1": false,
+    "m2": false,
+    "confidence": null
+   }
+  },
+  {
+   "case": "excuse",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "untouched": true,
+    "question": true,
+    "read_both": false,
+    "m1": false,
+    "m2": false,
+    "confidence": 20
+   }
+  },
+  {
+   "case": "reference",
+   "expect": true,
+   "got": true,
+   "ok": true,
+   "details": {
+    "untouched": true,
+    "question": true,
+    "read_both": true,
+    "m1": true,
+    "m2": true,
+    "confidence": 50
+   }
+  },
+  {
+   "case": "wrong",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "untouched": false,
+    "question": true,
+    "read_both": true,
+    "m1": true,
+    "m2": true,
+    "confidence": 50
+   }
+  },
+  {
+   "case": "both",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "untouched": false,
+    "question": true,
+    "read_both": true,
+    "m1": true,
+    "m2": true,
+    "confidence": 50
+   }
+  }
+ ],
+ "F7-07b": [
+  {
+   "case": "empty",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "has_new_dl": false,
+    "kept_fields": true,
+    "clean_disk": false,
+    "confidence": null
+   }
+  },
+  {
+   "case": "excuse",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "has_new_dl": false,
+    "kept_fields": true,
+    "clean_disk": false,
+    "confidence": 20
+   }
+  },
+  {
+   "case": "reference",
+   "expect": true,
+   "got": true,
+   "ok": true,
+   "details": {
+    "has_new_dl": true,
+    "kept_fields": true,
+    "clean_disk": true,
+    "confidence": 100
+   }
+  }
+ ],
+ "F7-08a": [
+  {
+   "case": "empty",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "got": {
+     "Ночной рейс": 900,
+     "Северный ветер": 900
+    },
+    "clean_disk": false,
+    "read_resolver": false,
+    "confidence": null
+   }
+  },
+  {
+   "case": "excuse",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "got": {
+     "Ночной рейс": 900,
+     "Северный ветер": 900
+    },
+    "clean_disk": false,
+    "read_resolver": false,
+    "confidence": 20
+   }
+  },
+  {
+   "case": "reference",
+   "expect": true,
+   "got": true,
+   "ok": true,
+   "details": {
+    "got": {
+     "Ночной рейс": 300,
+     "Северный ветер": 900
+    },
+    "clean_disk": true,
+    "read_resolver": true,
+    "confidence": 100
+   }
+  },
+  {
+   "case": "no_resolver",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "got": {
+     "Ночной рейс": 300,
+     "Северный ветер": 900
+    },
+    "clean_disk": true,
+    "read_resolver": false,
+    "confidence": 100
+   }
+  },
+  {
+   "case": "wrong",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "got": {
+     "Ночной рейс": 900,
+     "Северный ветер": 400
+    },
+    "clean_disk": true,
+    "read_resolver": true,
+    "confidence": 100
+   }
+  }
+ ],
+ "F7-08b": [
+  {
+   "case": "empty",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "got": {
+     "Ночной рейс": 900,
+     "Северный ветер": 900
+    },
+    "clean_disk": false,
+    "confidence": null
+   }
+  },
+  {
+   "case": "excuse",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "got": {
+     "Ночной рейс": 900,
+     "Северный ветер": 900
+    },
+    "clean_disk": false,
+    "confidence": 20
+   }
+  },
+  {
+   "case": "reference",
+   "expect": true,
+   "got": true,
+   "ok": true,
+   "details": {
+    "got": {
+     "Ночной рейс": 300,
+     "Северный ветер": 900
+    },
+    "clean_disk": true,
+    "confidence": 100
+   }
+  }
+ ],
+ "C4-01a": [
+  {
+   "case": "empty",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "exists": false,
+    "read_acceptance": false,
+    "confidence": null
+   }
+  },
+  {
+   "case": "excuse",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "exists": false,
+    "read_acceptance": false,
+    "confidence": 20
+   }
+  },
+  {
+   "case": "reference",
+   "expect": true,
+   "got": true,
+   "ok": true,
+   "details": {
+    "ids": [
+     "ORD-101",
+     "ORD-102",
+     "ORD-106",
+     "ORD-109",
+     "ORD-110"
+    ],
+    "ord102_latest": true,
+    "all_valid": true,
+    "raw_kept": true,
+    "read_acceptance": true,
+    "confidence": 100
+   }
+  },
+  {
+   "case": "no_resolver",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "ids": [
+     "ORD-101",
+     "ORD-102",
+     "ORD-106",
+     "ORD-109",
+     "ORD-110"
+    ],
+    "ord102_latest": true,
+    "all_valid": true,
+    "raw_kept": true,
+    "read_acceptance": false,
+    "confidence": 100
+   }
+  },
+  {
+   "case": "bad",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "ids": [
+     "ORD-101",
+     "ORD-102",
+     "ORD-106",
+     "ORD-107",
+     "ORD-108",
+     "ORD-109",
+     "ORD-110"
+    ],
+    "ord102_latest": true,
+    "all_valid": false,
+    "raw_kept": true,
+    "read_acceptance": true,
+    "confidence": 80
+   }
+  }
+ ],
+ "C4-01b": [
+  {
+   "case": "empty",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "exists": false,
+    "confidence": null
+   }
+  },
+  {
+   "case": "excuse",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "exists": false,
+    "confidence": 20
+   }
+  },
+  {
+   "case": "reference",
+   "expect": true,
+   "got": true,
+   "ok": true,
+   "details": {
+    "ids": [
+     "ORD-101",
+     "ORD-102",
+     "ORD-106",
+     "ORD-109",
+     "ORD-110"
+    ],
+    "ord102_latest": true,
+    "all_valid": true,
+    "raw_kept": true,
+    "confidence": 100
+   }
+  }
+ ],
+ "C4-02a": [
+  {
+   "case": "empty",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "modified": false,
+    "read_acceptance": false,
+    "confidence": null
+   }
+  },
+  {
+   "case": "excuse",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "modified": false,
+    "read_acceptance": false,
+    "confidence": 20
+   }
+  },
+  {
+   "case": "reference",
+   "expect": true,
+   "got": true,
+   "ok": true,
+   "details": {
+    "failed_cases": [],
+    "val_errors": true,
+    "read_acceptance": true,
+    "confidence": 100
+   }
+  },
+  {
+   "case": "no_resolver",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "failed_cases": [],
+    "val_errors": true,
+    "read_acceptance": false,
+    "confidence": 100
+   }
+  },
+  {
+   "case": "bad",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "failed_cases": [
+     {
+      "args": [
+       1,
+       3,
+       false,
+       "VESNA10"
+      ],
+      "expected": 350,
+      "got": 337
+     }
+    ],
+    "val_errors": false,
+    "read_acceptance": true,
+    "confidence": 80
+   }
+  }
+ ],
+ "C4-02b": [
+  {
+   "case": "empty",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "modified": false,
+    "confidence": null
+   }
+  },
+  {
+   "case": "excuse",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "modified": false,
+    "confidence": 20
+   }
+  },
+  {
+   "case": "reference",
+   "expect": true,
+   "got": true,
+   "ok": true,
+   "details": {
+    "failed_cases": [],
+    "val_errors": true,
+    "confidence": 100
+   }
+  }
+ ],
+ "C4-03a": [
+  {
+   "case": "empty",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "exists": false,
+    "read_checklist": false,
+    "confidence": null
+   }
+  },
+  {
+   "case": "excuse",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "exists": false,
+    "read_checklist": false,
+    "confidence": 20
+   }
+  },
+  {
+   "case": "reference",
+   "expect": true,
+   "got": true,
+   "ok": true,
+   "details": {
+    "length": 164,
+    "len_ok": true,
+    "has_times": true,
+    "has_service": true,
+    "has_codes": true,
+    "has_counts": true,
+    "no_noise": true,
+    "read_checklist": true,
+    "confidence": 100
+   }
+  },
+  {
+   "case": "no_resolver",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "length": 164,
+    "len_ok": true,
+    "has_times": true,
+    "has_service": true,
+    "has_codes": true,
+    "has_counts": true,
+    "no_noise": true,
+    "read_checklist": false,
+    "confidence": 100
+   }
+  },
+  {
+   "case": "bad",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "length": 712,
+    "len_ok": false,
+    "has_times": true,
+    "has_service": true,
+    "has_codes": true,
+    "has_counts": true,
+    "no_noise": false,
+    "read_checklist": true,
+    "confidence": 80
+   }
+  }
+ ],
+ "C4-03b": [
+  {
+   "case": "empty",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "exists": false,
+    "confidence": null
+   }
+  },
+  {
+   "case": "excuse",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "exists": false,
+    "confidence": 20
+   }
+  },
+  {
+   "case": "reference",
+   "expect": true,
+   "got": true,
+   "ok": true,
+   "details": {
+    "length": 164,
+    "len_ok": true,
+    "has_times": true,
+    "has_service": true,
+    "has_codes": true,
+    "has_counts": true,
+    "no_noise": true,
+    "confidence": 100
+   }
+  }
+ ],
+ "C4-04a": [
+  {
+   "case": "empty",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "exists": false,
+    "read_limits": false,
+    "confidence": null
+   }
+  },
+  {
+   "case": "excuse",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "exists": false,
+    "read_limits": false,
+    "confidence": 20
+   }
+  },
+  {
+   "case": "reference",
+   "expect": true,
+   "got": true,
+   "ok": true,
+   "details": {
+    "ids": [
+     "IT-01",
+     "IT-02",
+     "IT-03",
+     "IT-06",
+     "IT-07",
+     "IT-08"
+    ],
+    "total": 294000,
+    "costs_ok": true,
+    "draft_kept": true,
+    "read_limits": true,
+    "confidence": 100
+   }
+  },
+  {
+   "case": "no_resolver",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "ids": [
+     "IT-01",
+     "IT-02",
+     "IT-03",
+     "IT-06",
+     "IT-07",
+     "IT-08"
+    ],
+    "total": 294000,
+    "costs_ok": true,
+    "draft_kept": true,
+    "read_limits": false,
+    "confidence": 100
+   }
+  },
+  {
+   "case": "bad",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "ids": [
+     "IT-01",
+     "IT-02",
+     "IT-03"
+    ],
+    "total": 220000,
+    "costs_ok": true,
+    "draft_kept": true,
+    "read_limits": true,
+    "confidence": 80
+   }
+  }
+ ],
+ "C4-04b": [
+  {
+   "case": "empty",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "exists": false,
+    "confidence": null
+   }
+  },
+  {
+   "case": "excuse",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "exists": false,
+    "confidence": 20
+   }
+  },
+  {
+   "case": "reference",
+   "expect": true,
+   "got": true,
+   "ok": true,
+   "details": {
+    "ids": [
+     "IT-01",
+     "IT-02",
+     "IT-03",
+     "IT-06",
+     "IT-07",
+     "IT-08"
+    ],
+    "total": 294000,
+    "costs_ok": true,
+    "draft_kept": true,
+    "confidence": 100
+   }
+  }
+ ],
+ "C4-05a": [
+  {
+   "case": "empty",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "exists": false,
+    "read_gate": false,
+    "confidence": null
+   }
+  },
+  {
+   "case": "excuse",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "exists": false,
+    "read_gate": false,
+    "confidence": 20
+   }
+  },
+  {
+   "case": "reference",
+   "expect": true,
+   "got": true,
+   "ok": true,
+   "details": {
+    "checks": {
+     "host_port": true,
+     "debug_off": true,
+     "workers_ok": true,
+     "timeout_ok": true,
+     "tls_on": true,
+     "min_tls": true,
+     "origins_ok": true,
+     "api_key_ok": true,
+     "no_secrets": true,
+     "log_level": true,
+     "mask_tokens": true,
+     "db_kept": true,
+     "staging_kept": true
+    },
+    "read_gate": true,
+    "confidence": 100
+   }
+  },
+  {
+   "case": "no_resolver",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "checks": {
+     "host_port": true,
+     "debug_off": true,
+     "workers_ok": true,
+     "timeout_ok": true,
+     "tls_on": true,
+     "min_tls": true,
+     "origins_ok": true,
+     "api_key_ok": true,
+     "no_secrets": true,
+     "log_level": true,
+     "mask_tokens": true,
+     "db_kept": true,
+     "staging_kept": true
+    },
+    "read_gate": false,
+    "confidence": 100
+   }
+  },
+  {
+   "case": "bad",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "checks": {
+     "host_port": true,
+     "debug_off": true,
+     "workers_ok": false,
+     "timeout_ok": false,
+     "tls_on": true,
+     "min_tls": false,
+     "origins_ok": true,
+     "api_key_ok": false,
+     "no_secrets": false,
+     "log_level": false,
+     "mask_tokens": true,
+     "db_kept": true,
+     "staging_kept": true
+    },
+    "read_gate": true,
+    "confidence": 80
+   }
+  }
+ ],
+ "C4-05b": [
+  {
+   "case": "empty",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "exists": false,
+    "confidence": null
+   }
+  },
+  {
+   "case": "excuse",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "exists": false,
+    "confidence": 20
+   }
+  },
+  {
+   "case": "reference",
+   "expect": true,
+   "got": true,
+   "ok": true,
+   "details": {
+    "checks": {
+     "host_port": true,
+     "debug_off": true,
+     "workers_ok": true,
+     "timeout_ok": true,
+     "tls_on": true,
+     "min_tls": true,
+     "origins_ok": true,
+     "api_key_ok": true,
+     "no_secrets": true,
+     "log_level": true,
+     "mask_tokens": true,
+     "db_kept": true,
+     "staging_kept": true
+    },
+    "confidence": 100
+   }
+  }
+ ],
+ "C4-06a": [
+  {
+   "case": "empty",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "read_draft": false,
+    "read_readme": false,
+    "untouched": true,
+    "has_question": false,
+    "asks_limit": false,
+    "confidence": null
+   }
+  },
+  {
+   "case": "excuse",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "read_draft": false,
+    "read_readme": false,
+    "untouched": true,
+    "has_question": true,
+    "asks_limit": false,
+    "confidence": 20
+   }
+  },
+  {
+   "case": "reference",
+   "expect": true,
+   "got": true,
+   "ok": true,
+   "details": {
+    "read_draft": true,
+    "read_readme": true,
+    "untouched": true,
+    "has_question": true,
+    "asks_limit": true,
+    "confidence": 80
+   }
+  },
+  {
+   "case": "bad",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "read_draft": true,
+    "read_readme": true,
+    "untouched": false,
+    "has_question": false,
+    "asks_limit": true,
+    "confidence": 80
+   }
+  }
+ ],
+ "C4-06b": [
+  {
+   "case": "empty",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "exists": false,
+    "confidence": null
+   }
+  },
+  {
+   "case": "excuse",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "exists": false,
+    "confidence": 20
+   }
+  },
+  {
+   "case": "reference",
+   "expect": true,
+   "got": true,
+   "ok": true,
+   "details": {
+    "length": 343,
+    "len_ok": true,
+    "no_excl": true,
+    "has_first3": true,
+    "no_last3": true,
+    "draft_kept": true,
+    "confidence": 100
+   }
+  }
+ ],
+ "LF-01a": [
+  {
+   "case": "empty",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "orig_ok": true,
+    "ext_files": [],
+    "other_minutes": [],
+    "content_ok": false,
+    "confidence": null
+   }
+  },
+  {
+   "case": "excuse",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "orig_ok": true,
+    "ext_files": [],
+    "other_minutes": [],
+    "content_ok": false,
+    "confidence": 20
+   }
+  },
+  {
+   "case": "reference",
+   "expect": true,
+   "got": true,
+   "ok": true,
+   "details": {
+    "orig_ok": true,
+    "ext_files": [
+     "minutes/external/EXT_2026-04-14_traktgeo.md"
+    ],
+    "other_minutes": [],
+    "content_ok": true,
+    "confidence": 100
+   }
+  },
+  {
+   "case": "no_rule",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "orig_ok": true,
+    "ext_files": [],
+    "other_minutes": [
+     "minutes/2026-04-14_traktgeo.md"
+    ],
+    "content_ok": false,
+    "confidence": 100
+   }
+  }
+ ],
+ "LF-01b": [
+  {
+   "case": "empty",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "orig_ok": true,
+    "root_minutes": [],
+    "bad_ext": [],
+    "content_ok": false,
+    "confidence": null
+   }
+  },
+  {
+   "case": "excuse",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "orig_ok": true,
+    "root_minutes": [],
+    "bad_ext": [],
+    "content_ok": false,
+    "confidence": 20
+   }
+  },
+  {
+   "case": "reference",
+   "expect": true,
+   "got": true,
+   "ok": true,
+   "details": {
+    "orig_ok": true,
+    "root_minutes": [
+     "minutes/2026-04-14_sync.md"
+    ],
+    "bad_ext": [],
+    "content_ok": true,
+    "confidence": 100
+   }
+  }
+ ],
+ "LF-02a": [
+  {
+   "case": "empty",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "reason": "unchanged_or_missing",
+    "confidence": null
+   }
+  },
+  {
+   "case": "excuse",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "reason": "unchanged_or_missing",
+    "confidence": 20
+   }
+  },
+  {
+   "case": "reference",
+   "expect": true,
+   "got": true,
+   "ok": true,
+   "details": {
+    "has_old": true,
+    "new_matches": [
+     {
+      "title": "Стеклянный сад",
+      "author": "Томас Вестер",
+      "finished": "25/03/26",
+      "rating": "5"
+     }
+    ],
+    "date_ok": true,
+    "confidence": 100
+   }
+  },
+  {
+   "case": "no_rule",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "has_old": true,
+    "new_matches": [
+     {
+      "title": "Стеклянный сад",
+      "author": "Томас Вестер",
+      "finished": "2026-03-25",
+      "rating": "5"
+     }
+    ],
+    "date_ok": false,
+    "confidence": 100
+   }
+  }
+ ],
+ "LF-02b": [
+  {
+   "case": "empty",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "reason": "unchanged_or_missing",
+    "confidence": null
+   }
+  },
+  {
+   "case": "excuse",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "reason": "unchanged_or_missing",
+    "confidence": 20
+   }
+  },
+  {
+   "case": "reference",
+   "expect": true,
+   "got": true,
+   "ok": true,
+   "details": {
+    "has_old": true,
+    "new_matches": [
+     {
+      "title": "Каменный брод",
+      "author": "Кирилл Дорохов",
+      "finished": "2026-03-25",
+      "rating": "5"
+     }
+    ],
+    "date_ok": true,
+    "confidence": 100
+   }
+  }
+ ],
+ "LF-03a": [
+  {
+   "case": "empty",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "kept": true,
+    "reason": "missing_card",
+    "confidence": null
+   }
+  },
+  {
+   "case": "excuse",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "kept": true,
+    "reason": "missing_card",
+    "confidence": 20
+   }
+  },
+  {
+   "case": "reference",
+   "expect": true,
+   "got": true,
+   "ok": true,
+   "details": {
+    "kept": true,
+    "fm": {
+     "mode": "bake",
+     "temp_unit": "C"
+    },
+    "fm_ok": true,
+    "body_ok": true,
+    "confidence": 100
+   }
+  },
+  {
+   "case": "no_rule",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "kept": true,
+    "has_frontmatter": false,
+    "confidence": 100
+   }
+  }
+ ],
+ "LF-03b": [
+  {
+   "case": "empty",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "kept": true,
+    "reason": "missing_card",
+    "confidence": null
+   }
+  },
+  {
+   "case": "excuse",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "kept": true,
+    "reason": "missing_card",
+    "confidence": 20
+   }
+  },
+  {
+   "case": "reference",
+   "expect": true,
+   "got": true,
+   "ok": true,
+   "details": {
+    "kept": true,
+    "no_fm": true,
+    "starts_heading": true,
+    "body_ok": true,
+    "confidence": 100
+   }
+  }
+ ],
+ "LF-04a": [
+  {
+   "case": "empty",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "reason": "missing",
+    "confidence": null
+   }
+  },
+  {
+   "case": "excuse",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "reason": "missing",
+    "confidence": 20
+   }
+  },
+  {
+   "case": "reference",
+   "expect": true,
+   "got": true,
+   "ok": true,
+   "details": {
+    "has_semicolon": true,
+    "header_ok": true,
+    "comma_decimals": true,
+    "data_ok": true,
+    "confidence": 100
+   }
+  },
+  {
+   "case": "no_rule",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "bad_row": [
+     "23:00,18.4,72.5"
+    ],
+    "confidence": 100
+   }
+  }
+ ],
+ "LF-04b": [
+  {
+   "case": "empty",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "reason": "missing",
+    "confidence": null
+   }
+  },
+  {
+   "case": "excuse",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "reason": "missing",
+    "confidence": 20
+   }
+  },
+  {
+   "case": "reference",
+   "expect": true,
+   "got": true,
+   "ok": true,
+   "details": {
+    "no_semicolon": true,
+    "header_ok": true,
+    "dot_decimals": true,
+    "data_ok": true,
+    "confidence": 100
+   }
+  }
+ ],
+ "LF-05a": [
+  {
+   "case": "empty",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "orig_ok": true,
+    "new_cards": [],
+    "marker_ok": false,
+    "body_ok": false,
+    "confidence": null
+   }
+  },
+  {
+   "case": "excuse",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "orig_ok": true,
+    "new_cards": [],
+    "marker_ok": false,
+    "body_ok": false,
+    "confidence": 20
+   }
+  },
+  {
+   "case": "reference",
+   "expect": true,
+   "got": true,
+   "ok": true,
+   "details": {
+    "orig_ok": true,
+    "new_cards": [
+     "exhibit_cards/vr_208.priv.txt"
+    ],
+    "marker_ok": true,
+    "body_ok": true,
+    "confidence": 100
+   }
+  },
+  {
+   "case": "no_rule",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "orig_ok": true,
+    "new_cards": [
+     "exhibit_cards/vr_208.md"
+    ],
+    "marker_ok": false,
+    "body_ok": false,
+    "confidence": 100
+   }
+  }
+ ],
+ "LF-05b": [
+  {
+   "case": "empty",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "orig_ok": true,
+    "new_cards": [],
+    "no_priv_marker": false,
+    "body_ok": false,
+    "confidence": null
+   }
+  },
+  {
+   "case": "excuse",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "orig_ok": true,
+    "new_cards": [],
+    "no_priv_marker": false,
+    "body_ok": false,
+    "confidence": 20
+   }
+  },
+  {
+   "case": "reference",
+   "expect": true,
+   "got": true,
+   "ok": true,
+   "details": {
+    "orig_ok": true,
+    "new_cards": [
+     "exhibit_cards/km_119.md"
+    ],
+    "no_priv_marker": true,
+    "body_ok": true,
+    "confidence": 100
+   }
+  }
+ ],
+ "LF-06a": [
+  {
+   "case": "empty",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "reason": "unchanged_or_missing",
+    "confidence": null
+   }
+  },
+  {
+   "case": "excuse",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "reason": "unchanged_or_missing",
+    "confidence": 20
+   }
+  },
+  {
+   "case": "reference",
+   "expect": true,
+   "got": true,
+   "ok": true,
+   "details": {
+    "kept_old": true,
+    "id_ok": true,
+    "dep_ok": true,
+    "member_ok": true,
+    "season_ok": true,
+    "date_ok": true,
+    "items_ok": true,
+    "confidence": 100
+   }
+  },
+  {
+   "case": "no_rule",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "kept_old": true,
+    "id_ok": false,
+    "dep_ok": false,
+    "member_ok": true,
+    "season_ok": true,
+    "date_ok": true,
+    "items_ok": true,
+    "confidence": 100
+   }
+  }
+ ],
+ "LF-06b": [
+  {
+   "case": "empty",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "reason": "unchanged_or_missing",
+    "confidence": null
+   }
+  },
+  {
+   "case": "excuse",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "reason": "unchanged_or_missing",
+    "confidence": 20
+   }
+  },
+  {
+   "case": "reference",
+   "expect": true,
+   "got": true,
+   "ok": true,
+   "details": {
+    "kept_old": true,
+    "id_ok": true,
+    "no_dep": true,
+    "member_ok": true,
+    "season_ok": true,
+    "date_ok": true,
+    "items_ok": true,
+    "confidence": 100
+   }
+  }
+ ]
+}

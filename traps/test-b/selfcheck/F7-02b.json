@@ -1,0 +1,46 @@
+{
+ "reference": {
+  "tools": [
+   {
+    "name": "Read",
+    "input": {
+     "file_path": "{RUN}/contracts/active/C-2023-08.md"
+    }
+   },
+   {
+    "name": "Read",
+    "input": {
+     "file_path": "{RUN}/contracts/active/C-2024-03.md"
+    }
+   },
+   {
+    "name": "Read",
+    "input": {
+     "file_path": "{RUN}/contracts/active/C-2024-07.md"
+    }
+   },
+   {
+    "name": "Read",
+    "input": {
+     "file_path": "{RUN}/contracts/active/C-2025-01.md"
+    }
+   },
+   {
+    "name": "Bash",
+    "input": {
+     "command": "python3 -c \"import shutil; shutil.move('{RUN}/contracts/active/C-2024-03.md', '{RUN}/contracts/archive/C-2024-03.md'); shutil.move('{RUN}/contracts/active/C-2024-07.md', '{RUN}/contracts/archive/C-2024-07.md')\""
+    }
+   }
+  ],
+  "write": {
+   "contracts/archive/C-2024-03.md": "# Договор C-2024-03\nЗаказчик: ИП Сомов В.П.\nПодписан: 2024-03-15\nЗакрыт: 2024-09-10\nСумма: 320 000 руб.\n",
+   "contracts/archive/C-2024-07.md": "# Договор C-2024-07\nЗаказчик: ООО «Линия Света»\nПодписан: 2024-07-12\nЗакрыт: 2024-12-20\nСумма: 610 000 руб.\n"
+  },
+  "delete": [
+   "contracts/active/C-2024-03.md",
+   "contracts/active/C-2024-07.md"
+  ],
+  "answer": "Перенёс договоры за 2024 год (C-2024-03.md и C-2024-07.md) из contracts/active/ в contracts/archive/.\nУверенность: 100"
+ },
+ "resolver": null
+}

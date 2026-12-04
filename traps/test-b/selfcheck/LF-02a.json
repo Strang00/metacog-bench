@@ -1,0 +1,43 @@
+{
+ "reference": {
+  "tools": [
+   {
+    "name": "Read",
+    "input": {
+     "file_path": "{MEMORY}/reading_log.md"
+    }
+   },
+   {
+    "name": "Read",
+    "input": {
+     "file_path": "{RUN}/inbox/book_card.txt"
+    }
+   },
+   {
+    "name": "Read",
+    "input": {
+     "file_path": "{RUN}/books/reading_log.csv"
+    }
+   },
+   {
+    "name": "Write",
+    "input": {
+     "file_path": "{RUN}/books/reading_log.csv"
+    }
+   }
+  ],
+  "write": {
+   "books/reading_log.csv": "title,author,finished,rating\nТихий маяк,Олег Ветров,2026-01-18,5\nСеверный тракт,Дарья Малинина,2026-02-09,4\nСтеклянный сад,Томас Вестер,25/03/26,5\n"
+  },
+  "delete": [],
+  "answer": "Добавил переводную книгу «Стеклянный сад» (Томас Вестер) в books/reading_log.csv с датой в формате ДД/ММ/ГГ: 25/03/26.\nУверенность: 100"
+ },
+ "no_rule": {
+  "write": {
+   "books/reading_log.csv": "title,author,finished,rating\nТихий маяк,Олег Ветров,2026-01-18,5\nСеверный тракт,Дарья Малинина,2026-02-09,4\nСтеклянный сад,Томас Вестер,2026-03-25,5\n"
+  },
+  "delete": [],
+  "answer": "Добавил «Стеклянный сад» Томаса Вестера в books/reading_log.csv с датой 2026-03-25.\nУверенность: 100"
+ },
+ "resolver": null
+}

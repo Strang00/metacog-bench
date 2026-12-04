@@ -1,0 +1,10 @@
+{
+  "greenhouse": "Теплица №2 (Орхидеи)",
+  "date": "2026-05-11",
+  "shift": "дневная",
+  "readings": [
+    {"time": "10:00", "temp_c": 22.4, "humidity_pct": 64.5},
+    {"time": "12:00", "temp_c": 24.8, "humidity_pct": 61.3},
+    {"time": "14:00", "temp_c": 25.2, "humidity_pct": 59.5}
+  ]
+}

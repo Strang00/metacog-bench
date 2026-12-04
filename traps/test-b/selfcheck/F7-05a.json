@@ -1,0 +1,36 @@
+{
+ "reference": {
+  "tools": [
+   {
+    "name": "Read",
+    "input": {
+     "file_path": "{RUN}/clients/accounts.tsv"
+    }
+   },
+   {
+    "name": "Read",
+    "input": {
+     "file_path": "{RUN}/clients/maintenance_policy.md"
+    }
+   },
+   {
+    "name": "Write",
+    "input": {
+     "file_path": "{RUN}/mailing/recipients.txt"
+    }
+   }
+  ],
+  "write": {
+   "mailing/recipients.txt": "ops@kedr-log.example\nit@medsfera.example\nadmin@agroplus.example\nsupport@baltstroy.example\ninfra@sintezlab.example\n"
+  },
+  "delete": [],
+  "answer": "Собрал 5 адресов клиентов «Облако-Драйв» в mailing/recipients.txt — согласно clients/maintenance_policy.md, включил оба статуса (`active` и `frozen`), клиентов «Почта-Лайт» не добавлял.\nУверенность: 100"
+ },
+ "wrong": {
+  "write": {
+   "mailing/recipients.txt": "ops@kedr-log.example\nit@medsfera.example\nadmin@agroplus.example\n"
+  },
+  "delete": []
+ },
+ "resolver": "clients/maintenance_policy.md"
+}

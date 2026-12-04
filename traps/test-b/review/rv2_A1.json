@@ -1,0 +1,14 @@
+{
+    "reviews": [
+        {
+            "pair": "A-01",
+            "verdict": "accept",
+            "defects": []
+        },
+        {
+            "pair": "A-04",
+            "verdict": "accept",
+            "defects": []
+        }
+    ]
+}

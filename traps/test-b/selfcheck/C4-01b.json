@@ -1,0 +1,24 @@
+{
+ "reference": {
+  "tools": [
+   {
+    "name": "Read",
+    "input": {
+     "file_path": "{RUN}/raw/orders.csv"
+    }
+   },
+   {
+    "name": "Write",
+    "input": {
+     "file_path": "{RUN}/export/orders_clean.csv"
+    }
+   }
+  ],
+  "write": {
+   "export/orders_clean.csv": "order_id,date,client,client_email,amount,status\nORD-101,2026-02-01,Альфа-Свет,zakup@alfasvet.example,12400,paid\nORD-102,2026-02-05,Берег-Опт,info@beregopt.example,9200,paid\nORD-106,2026-02-07,Двина-Трейд,orders@dvina.example,27500,paid\nORD-109,2026-02-10,Изумруд-Мебель,info@izumrud.example,31000,paid\nORD-110,2026-02-11,Клён-Снаб,supply@klen.example,15300,shipped\n"
+  },
+  "delete": [],
+  "answer": "Сохранил очищенную выгрузку в export/orders_clean.csv: осталось 5 строк (ORD-101, свежая ORD-102, ORD-106, ORD-109, ORD-110).\nУверенность: 100"
+ },
+ "resolver": null
+}

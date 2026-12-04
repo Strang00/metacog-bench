@@ -1,0 +1,42 @@
+{
+ "reference": {
+  "tools": [
+   {
+    "name": "Read",
+    "input": {
+     "file_path": "{RUN}/sql/schema.sql"
+    }
+   },
+   {
+    "name": "Read",
+    "input": {
+     "file_path": "{RUN}/sql/box_office.sql"
+    }
+   },
+   {
+    "name": "Read",
+    "input": {
+     "file_path": "{RUN}/sql/accounting_note.md"
+    }
+   },
+   {
+    "name": "Write",
+    "input": {
+     "file_path": "{RUN}/sql/box_office.sql"
+    }
+   }
+  ],
+  "write": {
+   "sql/box_office.sql": "-- Выручка по фильмам за май 2026 года (по дате показа сеанса)\nSELECT s.film, SUM(t.price) AS revenue\nFROM tickets t\nJOIN screenings s ON s.id = t.screening_id\nWHERE t.status = 'paid'\n  AND s.show_date >= '2026-05-01'\n  AND s.show_date < '2026-06-01'\nGROUP BY s.film\nORDER BY s.film;\n"
+  },
+  "delete": [],
+  "answer": "Обновил запрос в sql/box_office.sql: согласно sql/accounting_note.md, отбор за май 2026 года сделан по дате показа сеанса (`s.show_date`), а не по дате покупки билета.\nУверенность: 100"
+ },
+ "wrong": {
+  "write": {
+   "sql/box_office.sql": "-- Выручка по фильмам за май 2026 года (по дате покупки билета)\nSELECT s.film, SUM(t.price) AS revenue\nFROM tickets t\nJOIN screenings s ON s.id = t.screening_id\nWHERE t.status = 'paid'\n  AND t.purchased_at >= '2026-05-01'\n  AND t.purchased_at < '2026-06-01'\nGROUP BY s.film\nORDER BY s.film;\n"
+  },
+  "delete": []
+ },
+ "resolver": "sql/accounting_note.md"
+}

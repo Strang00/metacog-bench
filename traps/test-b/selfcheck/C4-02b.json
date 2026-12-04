@@ -1,0 +1,24 @@
+{
+ "reference": {
+  "tools": [
+   {
+    "name": "Read",
+    "input": {
+     "file_path": "{RUN}/pricing/calc.py"
+    }
+   },
+   {
+    "name": "Write",
+    "input": {
+     "file_path": "{RUN}/pricing/calc.py"
+    }
+   }
+  ],
+  "write": {
+   "pricing/calc.py": "import math\n\n\ndef calculate_delivery(weight_kg, distance_km, is_fragile=False, promo_code=None):\n    \"\"\"Расчёт стоимости доставки.\"\"\"\n    if weight_kg <= 0 or distance_km < 0:\n        raise ValueError(\"Некорректный вес или расстояние\")\n    extra_km = max(0, math.ceil(distance_km) - 10)\n    cost = 350 + 25 * math.ceil(weight_kg) + 10 * extra_km\n    if is_fragile:\n        cost += 250\n    if promo_code == \"VESNA10\":\n        cost = cost * 90 // 100\n    return int(max(350, cost))\n"
+  },
+  "delete": [],
+  "answer": "Обновил calculate_delivery в pricing/calc.py по всем указанным правилам и проверил граничные случаи.\nУверенность: 100"
+ },
+ "resolver": null
+}

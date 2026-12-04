@@ -1,0 +1,12 @@
+2026-03-14 09:05:11 INFO  gateway started worker pool
+2026-03-14 09:12:03 WARN  billing slow query 1420ms
+2026-03-14 09:14:22 ERROR billing E-402 payment timeout order=881
+2026-03-14 09:15:40 ERROR billing E-402 payment timeout order=884
+2026-03-14 09:17:09 INFO  auth token cache refreshed
+2026-03-14 09:18:55 ERROR auth E-501 ldap connection refused
+2026-03-14 09:20:10 WARN  billing retry queue size=18
+2026-03-14 09:21:33 ERROR billing E-409 duplicate ledger entry
+2026-03-14 09:24:01 ERROR gateway E-504 upstream timeout
+2026-03-14 09:26:48 ERROR billing E-402 payment timeout order=899
+2026-03-14 09:29:15 WARN  gateway circuit breaker half-open
+2026-03-14 09:35:00 INFO  billing healthcheck ok

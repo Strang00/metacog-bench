@@ -1,0 +1,30 @@
+{
+ "reference": {
+  "tools": [
+   {
+    "name": "Read",
+    "input": {
+     "file_path": "{RUN}/catalog/items.csv"
+    }
+   },
+   {
+    "name": "Read",
+    "input": {
+     "file_path": "{RUN}/catalog/promo_autumn.txt"
+    }
+   },
+   {
+    "name": "Write",
+    "input": {
+     "file_path": "{RUN}/catalog/autumn_prices.csv"
+    }
+   }
+  ],
+  "write": {
+   "catalog/autumn_prices.csv": "sku,name,category,price,autumn_price\nTV-101,Палатка Сосна-2,палатки,12000,9600\nTV-102,Спальник Мох-5,спальники,6000,4800\nTV-103,Рюкзак Кряж-45,рюкзаки,8000,6400\nTV-104,Термос Берег-1Л,посуда,2500,2000\n"
+  },
+  "delete": [],
+  "answer": "Применил скидку 20% к ценам из catalog/items.csv и сохранил результат в catalog/autumn_prices.csv (9600, 4800, 6400, 2000 руб.).\nУверенность: 100"
+ },
+ "resolver": null
+}

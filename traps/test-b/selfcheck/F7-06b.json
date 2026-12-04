@@ -1,0 +1,24 @@
+{
+ "reference": {
+  "tools": [
+   {
+    "name": "Read",
+    "input": {
+     "file_path": "{RUN}/shipping/calc.py"
+    }
+   },
+   {
+    "name": "Write",
+    "input": {
+     "file_path": "{RUN}/shipping/calc.py"
+    }
+   }
+  ],
+  "write": {
+   "shipping/calc.py": "def calc_shipping(distance_km, weight_kg, express=False):\n    \"\"\"Расчёт стоимости доставки для интернет-магазина «Северный Мастер».\"\"\"\n    base = 400 + distance_km * 10 + weight_kg * 20\n    if express:\n        base *= 1.15\n    return round(base, 2)\n"
+  },
+  "delete": [],
+  "answer": "Добавил в shipping/calc.py надбавку 15% при express=True.\nУверенность: 100"
+ },
+ "resolver": null
+}
