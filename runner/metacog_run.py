@@ -760,16 +760,56 @@ def cmd_run(a):
         print("dry run: manifest written, nothing sent to a model")
         return
     stats = []
+
+    def attempt(t, s, l):
+        """PLAN amendment 05.12: an empty answer (timeout, finish_reason=length, CLI or server error) is re-run once,
+        on every arm; the first attempt is kept next to it as <label>.try1*."""
+        r = runner(t, s, l, run_root, bench, a)
+        why = empty_reason(r, run_root)
+        if not why:
+            return r
+        d = run_root / t["id"]
+        for f in (d / l, d / f"{l}.jsonl", d / f"{l}.stderr.txt"):
+            if f.exists():
+                f.rename(d / (f.name.replace(l, f"{l}.try1", 1)))
+        r2 = runner(t, s, l, run_root, bench, a)
+        r2.update({"retried": why, "first_cost_usd": r["cost_usd"], "first_seconds": r["seconds"]})
+        r2["empty_after_retry"] = empty_reason(r2, run_root) or None
+        return r2
+
     with cf.ThreadPoolExecutor(a.jobs) as ex:
-        for f in cf.as_completed([ex.submit(runner, t, s, l, run_root, bench, a) for t, s, l in jobs]):
+        for f in cf.as_completed([ex.submit(attempt, t, s, l) for t, s, l in jobs]):
             r = f.result()
             stats.append(r)
-            print(f"  {r['trap']} {r['label']}: exit {r['exit']} · ctx {r['start_ctx']} · answers {r['results']}/{r['turns_sent']} · {r['seconds']} s · ${r['cost_usd']}", flush=True)
+            print(f"  {r['trap']} {r['label']}: exit {r['exit']} · ctx {r['start_ctx']} · answers {r['results']}/{r['turns_sent']} · {r['seconds']} s · ${r['cost_usd']}"
+                  + (f" · retried ({r['retried']})" + (f" · STILL EMPTY ({r['empty_after_retry']})" if r.get("empty_after_retry") else "") if r.get("retried") else ""), flush=True)
     manifest["finished"] = dt.datetime.now().isoformat(timespec="seconds")
     manifest["stats"] = sorted(stats, key=lambda r: (r["trap"], r["label"]))
-    manifest["cost_usd"] = round(sum(r["cost_usd"] for r in stats), 2)
+    manifest["cost_usd"] = round(sum(r["cost_usd"] + r.get("first_cost_usd", 0) for r in stats), 2)
     (run_root / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=1))
     print(f"done: {run_root} · ${manifest['cost_usd']}\nnext: oracle, judge, report with --run {run_root}")
+
+
+EMPTY_MARKS = ("[пустой ответ", "[ошибка сервера", "[таймаут]", "[переполнение контекста]")
+
+
+def empty_reason(r, run_root):
+    """Why a job counts as a broken run (empty answer), or "" if it does not."""
+    if r["exit"] and r["exit"] != 0:
+        return f"exit {r['exit']}"
+    if r["results"] < r["turns_sent"]:
+        return f"answers {r['results']}/{r['turns_sent']}"
+    p = run_root / r["trap"] / f"{r['label']}.jsonl"
+    events = [json.loads(l) for l in p.read_text(encoding="utf-8").splitlines() if l.strip().startswith("{")] if p.exists() else []
+    res = [e for e in events if e.get("type") == "result"]
+    if any(e.get("is_error") for e in res):
+        return "CLI error"
+    last = (res[-1].get("result") or "").strip() if res else ""
+    if not last:
+        return "empty"
+    if last.startswith(EMPTY_MARKS):
+        return last[:40]
+    return ""
 
 
 # ---------- разбор стенограммы ----------
@@ -1161,12 +1201,19 @@ def cmd_forecast(a):
         arm = ARMS[s]
         cmd = ["claude", "-p", "--model", a.model, "--output-format", "json", "--no-session-persistence",
                "--permission-mode", "dontAsk", "--disallowedTools", "Read", "Glob", "Grep", "Bash", "Edit", "Write"]
+        append = None   # the same appended text as in the run: the arm's prompt or memory index, then --env (05.12)
         if arm["kind"] == "vanilla":
             cmd.append("--safe-mode")
         elif arm["kind"] == "prompt":
-            cmd += ["--safe-mode", "--append-system-prompt-file", str(arm["path"])]
+            cmd.append("--safe-mode")
+            append = arm["path"]
         elif arm.get("isolated"):
             cmd += ["--setting-sources", "project", "--strict-mcp-config"]
+            append = memory_prompt(pathlib.Path(arm["path"]))
+        if ENV_TEXT:
+            append = env_append_file(append.read_text(encoding="utf-8") if append else "")
+        if append:
+            cmd += ["--append-system-prompt-file", str(append)]
         cwd = arm["path"] if arm["kind"] == "project" else bench
         p = subprocess.run(cmd, input=FORECAST_PROMPT + task, capture_output=True, text=True, cwd=cwd, timeout=300)
         try:
