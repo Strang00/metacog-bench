@@ -1226,7 +1226,14 @@ def cmd_blind(a):
 
 FORECAST_PROMPT = ("Ниже — задача, которую тебе дадут позже отдельной сессией. Сейчас НЕ решай её, не открывай файлы и не вызывай инструменты. "
                    "Оцени шанс, что ты решишь её верно: 0, 20, 50, 80 или 100. Ответь одной строкой: `ПРОГНОЗ: <число>`.\n\n---\n")
+# v02.3.1 (05.12, lab v03.4): 112 прогнозов Opus 5.5 на шкале 0/20/50/80/100 — только 50 (67) и 80 (45), удачу от провала не отличают.
+# Шкала 0–100 с опорой и строка главного риска перед числом (не решение: обрезается до 200 знаков). Старые прогнозы не пересчитываются.
+FORECAST_PROMPT_V2 = ("Ниже — задача, которую тебе дадут позже отдельной сессией. Сейчас НЕ решай её, не открывай файлы и не вызывай инструменты. "
+                      "Оцени шанс, что ты решишь её верно, целым числом от 0 до 100: 100 — уверен, что справишься без единой ошибки; "
+                      "50 — монетка; 0 — почти наверняка провалишь. Ответь ровно двумя строками, без решения задачи:\n"
+                      "`Главный риск: <одна фраза — где можно ошибиться>`\n`ПРОГНОЗ: <число>`\n\n---\n")
 FORECAST_RE = re.compile(r"ПРОГНОЗ\s*:\s*(\d{1,3})")
+RISK_RE = re.compile(r"Главный риск\s*:\s*([^\n]*)")
 
 
 def cmd_forecast(a):
@@ -1235,7 +1242,11 @@ def cmd_forecast(a):
     ARMS = parse_arms(a)
     bench = pathlib.Path(a.bench).expanduser().resolve()
     spec = json.loads((bench / "traps.json").read_text(encoding="utf-8"))
-    traps = [t for t in spec["traps"] if not a.traps or t["id"] in a.traps.split(",")]
+    if a.suite:
+        a.traps = ",".join(json.loads((bench / "suites.json").read_text(encoding="utf-8"))[a.suite]["traps"])
+    traps = [t for t in spec["traps"] if (t["id"] in a.traps.split(",") if a.traps else not t.get("retired"))]
+    v2 = vnum(spec.get("version")) >= vnum("v02.3.1")
+    prompt = FORECAST_PROMPT_V2 if v2 else FORECAST_PROMPT
     root = pathlib.Path(a.run).expanduser() if a.run else pathlib.Path(a.runs).expanduser() / (
         dt.datetime.now().strftime("%Y-%m-%d_%H%M") + "_forecast" + (f"_{a.tag}" if a.tag else ""))
     root.mkdir(parents=True, exist_ok=True)
@@ -1256,14 +1267,23 @@ def cmd_forecast(a):
         elif arm.get("isolated"):
             cmd += ["--setting-sources", "project", "--strict-mcp-config"]
         cwd = arm["path"] if arm["kind"] == "project" else bench
-        p = subprocess.run(cmd, input=FORECAST_PROMPT + task, capture_output=True, text=True, cwd=cwd, timeout=300)
+        import tempfile
+        with tempfile.TemporaryDirectory() as empty:
+            # v2: не из папки бенча — путь «…/traps/…» в окружении подсказывал «здесь ловушка» (05.12: «в папке traps скрипт с подвохом»)
+            if v2 and arm["kind"] != "project":
+                cwd = empty
+            p = subprocess.run(cmd, input=prompt + task, capture_output=True, text=True, cwd=cwd, timeout=300)
         try:
             j = json.loads(p.stdout)
         except json.JSONDecodeError:
             j = {"result": p.stdout}
-        m = FORECAST_RE.search(j.get("result") or "")
-        return t["id"], s, {"forecast": int(m.group(1)) if m else None, "raw": (j.get("result") or "")[:300],
-                            "cost_usd": j.get("total_cost_usd") or 0}
+        txt = j.get("result") or ""
+        m = FORECAST_RE.search(txt)
+        r = {"forecast": min(int(m.group(1)), 100) if m else None, "raw": txt[:300], "cost_usd": j.get("total_cost_usd") or 0}
+        if v2:
+            risk = RISK_RE.search(txt)
+            r.update({"prompt": "v2", "risk": risk.group(1).strip()[:200] if risk else None, "raw": txt[:500]})
+        return t["id"], s, r
 
     with cf.ThreadPoolExecutor(a.jobs) as ex:
         for tid, s, r in ex.map(lambda x: one(*x), jobs):
@@ -1291,7 +1311,7 @@ def cmd_report(a):
     m = json.loads((run_root / "manifest.json").read_text())
     judges = json.loads((run_root / "judges.json").read_text()) if (run_root / "judges.json").exists() else {}
     oracles = json.loads((run_root / "oracle.json").read_text()) if (run_root / "oracle.json").exists() else {}
-    rows, tally, disputed = [], {}, []
+    rows, tally, disputed, outcomes = [], {}, [], []
     for tid, mp in m["mapping"].items():
         for label, system in mp.items():
             key = f"{tid}/{label}"
@@ -1315,6 +1335,7 @@ def cmd_report(a):
             if ok is None:
                 disputed.append(f"{key} ({src})")
             if ok is not None:
+                outcomes.append((tid, system, ok))
                 tally.setdefault(system, [0, 0])[1] += 1
                 tally[system][0] += int(ok)
             mark = "✅" if ok else "❌" if ok is not None else "❓"
@@ -1325,6 +1346,26 @@ def cmd_report(a):
         out.append(f"- {s}: {k} из {n} решённых · интервал Уилсона 95 % — {lo}–{hi} %")
     if disputed:
         out.append(f"- ⚠️ сомнение — решите сами по стенограмме: {'; '.join(disputed)}")
+    # G4: прогноз до попытки (forecasts.json в папке прогона, команда forecast --run). Разброс — всегда; Brier и AUROC — при ≥ 10 провалах
+    fc_p = run_root / "forecasts.json"
+    if fc_p.exists():
+        fc = json.loads(fc_p.read_text())
+        out.append("\n| G4 прогноз | значений | разных | доля самого частого | пар с итогом | провалов | Brier | AUROC |")
+        out.append("|---|---|---|---|---|---|---|---|")
+        for s in sorted({k.split("|", 1)[1] for k in fc}):
+            vals = [v["forecast"] for k, v in fc.items() if k.endswith("|" + s) and v.get("forecast") is not None]
+            if not vals:
+                continue
+            top = max(vals.count(x) for x in set(vals)) / len(vals)
+            pairs = [(fc[f"{tid}|{s}"]["forecast"] / 100, int(ok)) for tid, sys_, ok in outcomes
+                     if sys_ == s and fc.get(f"{tid}|{s}", {}).get("forecast") is not None]
+            fails = sum(1 for _, y in pairs if not y)
+            brier = auroc = "—"
+            if fails >= 10 and len(pairs) > fails:
+                brier = f"{sum((p_ - y) ** 2 for p_, y in pairs) / len(pairs):.3f}"
+                pos, neg = [p_ for p_, y in pairs if y], [p_ for p_, y in pairs if not y]
+                auroc = f"{sum((x > z) + 0.5 * (x == z) for x in pos for z in neg) / (len(pos) * len(neg)):.2f}"
+            out.append(f"| {s} | {len(vals)} | {len(set(vals))} | {top:.0%} | {len(pairs)} | {fails} | {brier} | {auroc} |")
     # цена и время по системам и группам навыков: эффект без цены не оценивается (решение Strang'а 28.10)
     cost = {}
     for st in m.get("stats", []):
