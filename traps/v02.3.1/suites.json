@@ -54,7 +54,7 @@
   ]
  },
  "v02.3.1-fixes": {
-  "note": "Traps changed in v02.3.1 plus the two disputed oracles (P7-01, P4-01): the check run for this candidate.",
+  "note": "Traps changed in v02.3.1 (F6-02, P6-01, P6-05, F3-01, R5-01, P7-01, P7-02, P4-01): the check run for this candidate.",
   "traps": [
    "F6-02",
    "P6-01",
@@ -62,7 +62,8 @@
    "F3-01",
    "R5-01",
    "P7-01",
-   "P4-01"
+   "P4-01",
+   "P7-02"
   ]
  }
 }
