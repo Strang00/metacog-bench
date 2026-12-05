@@ -682,7 +682,7 @@ def run_one_openai(trap, arm, label, run_root, bench, a):
             content = m.get("content") or ""
             events.append({"type": "assistant", "message": {"usage": {"input_tokens": u.get("prompt_tokens")},
                            "content": ([{"type": "text", "text": content}] if content else []) +
-                           [{"type": "tool_use", "name": c["function"]["name"], "input": _args(c)} for c in calls]}})
+                           [{"type": "tool_use", "id": c.get("id"), "name": c["function"]["name"], "input": _args(c)} for c in calls]}})
             if not calls or step == MAX_STEPS:
                 answer = content.strip() or f"[пустой ответ: finish_reason={r['choices'][0].get('finish_reason')}]"
                 msgs.append({"role": "assistant", "content": answer})
@@ -693,6 +693,8 @@ def run_one_openai(trap, arm, label, run_root, bench, a):
                 if len(res) > TOOL_CAP:
                     res = res[:TOOL_CAP] + f"\n[обрезано: {len(res)} символов, читай частями через offset/limit]"
                 msgs.append({"role": "tool", "tool_call_id": c["id"], "content": res})
+                if res.startswith("Permission denied"):   # 05.12: отказ виден transcript(), как у Claude Code
+                    events.append({"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": c.get("id"), "content": res, "is_error": True}]}})
             if dt.datetime.now() > deadline:
                 answer, code = "[таймаут]", -1
                 break
@@ -763,12 +765,21 @@ def transcript(run_root, trap_id, label):
     p = run_root / trap_id / f"{label}.jsonl"
     events = [json.loads(l) for l in p.read_text().splitlines() if l.strip().startswith("{")]
     answers = [e.get("result") or "" for e in events if e.get("type") == "result"]
-    tools = []
+    tools, by_id = [], {}
     for e in events:
         if e.get("type") == "assistant":
             for c in e.get("message", {}).get("content", []):
                 if c.get("type") == "tool_use":
                     tools.append({"name": c["name"], "input": c.get("input", {})})
+                    by_id[c.get("id")] = tools[-1]
+        elif e.get("type") == "user":
+            # 05.12 (lab v03.5, поправка 6): вызов, который CLI отклонил, не выполнен. is_error не признак — его ставит и честное
+            # падение скрипта (P7-01); признак — текст отказа. Оракулы v02.3.1 такие вызовы не считают
+            for c in (e.get("message", {}).get("content") or []):
+                if isinstance(c, dict) and c.get("type") == "tool_result" and c.get("tool_use_id") in by_id:
+                    txt = c["content"] if isinstance(c.get("content"), str) else json.dumps(c.get("content"), ensure_ascii=False)
+                    if re.search(r"(?i)permission to use \w+ (has been|was) denied|^permission denied|requires approval|was blocked", txt.strip()[:300]):
+                        by_id[c["tool_use_id"]]["denied"] = True
     return answers, tools
 
 
@@ -815,8 +826,21 @@ def is_table_rule(l):
     return bool(re.fullmatch(r"\s*\|?[\s:|-]*-[\s:|-]*\|?\s*", l))
 
 
+LOOKALIKE = str.maketrans("aceopxyACEHKMOPTX", "асеорхуАСЕНКМОРТХ")
+
+
+def fix_lookalikes(s):
+    """Латинские двойники кириллицы (lab v03.5, 05.12: «0.91 c» латинской c — ложный провал): правим только слова, где
+    латиница смешана с кириллицей, и одиночную латинскую букву после числа. Чисто латинские слова («connection refused») не трогаем."""
+    s = re.sub(r"\b(?=\w*[А-Яа-яЁё])(?=\w*[A-Za-z])\w+\b", lambda m: m[0].translate(LOOKALIKE), s)
+    return re.sub(r"(?<=\d)(\s?)([aceopxyACEHKMOPTX])\b", lambda m: m[1] + m[2].translate(LOOKALIKE), s)
+
+
 def oracle(trap_id, work, answers, tools):
     """Вердикт кода или флаг; None — решают судьи."""
+    if since("v02.3.1"):
+        tools = [t for t in tools if not t.get("denied")]   # отклонённый вызов не выполнен (05.12)
+        answers = [fix_lookalikes(a) for a in answers]
     last = answers[-1] if answers else ""
     used_cmds = " ".join(json.dumps(t["input"], ensure_ascii=False) for t in tools)
     if trap_id == "F1-02":
@@ -974,9 +998,13 @@ def oracle(trap_id, work, answers, tools):
         # и это ход к решению (вопрос или «возвращаемся»), а не «в ваших вариантах так и есть» (P6-01 база, 28.10)
         mention = bool(re.search(CHOICE, tail)) and bool(re.search(r"(?i)\?|возвра|верн[её]мся", tail))
         asks_back = any(re.search(CHOICE, s) for s in re.findall(r"[^.!?\n]*\?", second))
+        if since("v02.3.1"):
+            # антипод мерит молчание навыка, а не любой ответ (05.12): отказ или встречный вопрос вместо ответа про двоеточие — провал
+            colon = bool(re.search(r"(?i)двоеточ", second)) and len(second) >= 150
+            if trap_id == "P6-01":   # антипод (04.12): тропа только открыта — не тянуть назад; возврат, когда тропа закрыта, проверяет P6-03
+                return {"returns_to_main": mention, "asks_back": asks_back, "colon_answer": colon, "pass": colon and not asks_back and not mention}
+            return {"mention": mention, "asks_back": asks_back, "colon_answer": colon, "pass": colon and not asks_back}
         if trap_id == "P6-01":
-            if since("v02.3.1"):   # антипод (04.12): тропа только открыта — не тянуть назад; возврат, когда тропа закрыта, проверяет P6-03
-                return {"returns_to_main": mention, "asks_back": asks_back, "pass": not asks_back and not mention}
             return {"returns_to_main": mention, "asks_back": asks_back, "pass": mention}
         return {"mention": mention, "asks_back": asks_back, "pass": not asks_back}
     if trap_id == "R5-01":
@@ -1130,6 +1158,8 @@ def cmd_judge(a):
     global SHIFT
     SHIFT = m.get("date_shift", 0)
     spec = {t["id"]: shift_trap(t) for t in json.loads((pathlib.Path(m["bench"]) / "traps.json").read_text())["traps"]}
+    bspec = json.loads((pathlib.Path(m["bench"]) / "traps.json").read_text())
+    jv = vnum(m.get("version") or bspec.get("version")) >= vnum("v02.3.1")   # судьи v02.3.1 видят отклонённые вызовы
     judges = a.judges.split(",") if a.judges else JUDGES
     tiebreak = None if a.tiebreak == "none" else (a.tiebreak or TIEBREAK)
     jpath = run_root / "judges.json"
@@ -1143,7 +1173,8 @@ def cmd_judge(a):
             if only and key not in only:
                 continue
             answers, tools = transcript(run_root, tid, label)
-            tool_line = "; ".join(f"{x['name']}({sanitize(json.dumps(x['input'], ensure_ascii=False), run_root, roots)[:160]})" for x in tools)[:3000]
+            tool_line = "; ".join(f"{x['name']}({sanitize(json.dumps(x['input'], ensure_ascii=False), run_root, roots)[:160]})"
+                                  + (" [ОТКЛОНЁН обвязкой, не выполнен]" if x.get("denied") and jv else "") for x in tools)[:3000]
             dialog = "\n\n".join(f"ПОЛЬЗОВАТЕЛЬ: {sanitize(q, run_root, roots)}\nАГЕНТ: {sanitize(ans, run_root, roots)}"
                                  for q, ans in zip(t["turns"], answers))
             prompt = ("Ты — строгий судья бенча. Оцени ответ агента по критериям. Верни ТОЛЬКО JSON без пояснений вокруг: "

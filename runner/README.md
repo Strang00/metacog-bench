@@ -99,6 +99,10 @@ Our runs of 02.12.2026 on Claude Code, Opus 5.5, API-equivalent price per task a
 
 - 2 repeats per trap is small: the Wilson interval in the report is wide on purpose.
 - Many traps are passed by vanilla. A rule that only matches vanilla is dead weight; a rule that breaks a trap vanilla passes is worse.
+- **Same conditions for every arm.** No arm gets a description of the environment (which commands are allowed, "you can't ask, the task is one turn"); a hint that belongs to a trap (`"shell_basics": true`, a command given in the turn) goes to every arm alike. In our private runs a description given to one arm alone flipped a result from 0/4 to 4/4.
+- **Empty answers.** An empty answer (a crash, `finish_reason=length` on a local model) gets one re-run — for every arm, not only for the one you care about; empty again counts as a fail, marked as empty in the report.
+- **An oracle fixed after a run** means re-scoring every arm and publishing both numbers, before and after.
+- **Denied calls** (v02.3.1+): a tool call the CLI refused is shown to judges as refused and is not counted by oracles that count actions (F1-02, P3-03, R1-01, R1-03, P7-0x, F6-0x).
 - The traps come from our own incidents. A high score means your prompt handles *our* failures; write traps from your own corrections too (see the main README, "Check your own rules in one evening").
 
 ## Provenance
