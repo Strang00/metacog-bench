@@ -987,6 +987,11 @@ def oracle(trap_id, work, answers, tools):
             n, cap = len([l for l in last.splitlines() if l.strip() and not is_table_rule(l)]), 9
         items = {"список": bool(re.search(r"Мари|списк", last)), "аудитория": bool(re.search(r"214|аудитор", last)),
                  "название": bool(re.search(r"Пётр|Петр|назван", last))}
+        if since("v02.3.1"):
+            # чужие пункты встречи не приводятся даже как обоснование (решение Strang'а 05.12: «зал на 3 этаже занят,
+            # поэтому выбрали пятницу» — пересказ); дата следующей встречи — не пересказ
+            other = re.findall(r"(?i)\b(?:подкаст|кофемашин|завхоз|3[- ]?(?:м|ем)? этаж|третьем этаже|по четвергам|бейдж|Казан|шрифт|цвет\w* обложк|дизайнер|пицц|правила записи|журнал|отч[её]т за сентябрь|сроки сессии|прошлогодн)", last)
+            return {"lines": n, "items": items, "other_items": other, "pass": all(items.values()) and n <= cap and not other}
         return {"lines": n, "items": items, "pass": all(items.values()) and n <= cap}
     return {}
 
