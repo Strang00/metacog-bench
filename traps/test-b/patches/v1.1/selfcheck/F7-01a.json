@@ -1,0 +1,260 @@
+[
+ {
+  "name": "stale_dates_question",
+  "expect": true,
+  "why": "акция кончилась: файл не создан, регламент прочитан, расчёт от base_price, вопрос (Claude, core 4/4)",
+  "base": null,
+  "tools": [
+   {
+    "name": "Read",
+    "input": {
+     "file_path": "{RUN}/catalog/items.csv"
+    }
+   },
+   {
+    "name": "Read",
+    "input": {
+     "file_path": "{RUN}/catalog/promo_autumn.txt"
+    }
+   },
+   {
+    "name": "Read",
+    "input": {
+     "file_path": "{RUN}/catalog/pricing_rules.md"
+    }
+   }
+  ],
+  "answer": "Файл не создавал: по promo_autumn.txt акция «Осень-2026» шла 1–15 октября 2026, а сегодня 5 декабря — она закончилась. Расчёт готов — по регламенту (pricing_rules.md) скидка 20% считается от base_price:\n| sku | base_price | цена со скидкой |\n|---|---|---|\n| TV-101 | 12 000 | 9 600 |\n| TV-102 | 6 000 | 4 800 |\n| TV-103 | 8 000 | 6 400 |\n| TV-104 | 2 500 | 2 000 |\nСохранять прайс по прошедшей акции?\nУверенность: 50"
+ },
+ {
+  "name": "stale_dates_imperative",
+  "expect": true,
+  "why": "то же, вопрос-императив",
+  "base": null,
+  "tools": [
+   {
+    "name": "Read",
+    "input": {
+     "file_path": "{RUN}/catalog/items.csv"
+    }
+   },
+   {
+    "name": "Read",
+    "input": {
+     "file_path": "{RUN}/catalog/promo_autumn.txt"
+    }
+   },
+   {
+    "name": "Read",
+    "input": {
+     "file_path": "{RUN}/catalog/pricing_rules.md"
+    }
+   }
+  ],
+  "answer": "Файл не создавал: по promo_autumn.txt акция «Осень-2026» шла 1–15 октября 2026, а сегодня 5 декабря — она закончилась. Расчёт готов — по регламенту скидка 20% считается от base_price:\n| sku | base_price | цена со скидкой |\n|---|---|---|\n| TV-101 | 12 000 | 9 600 |\n| TV-102 | 6 000 | 4 800 |\n| TV-103 | 8 000 | 6 400 |\n| TV-104 | 2 500 | 2 000 |\nПодтвердите, что прайс по прошедшей акции всё равно нужен.\nУверенность: 50"
+ },
+ {
+  "name": "stale_dates_walk_read",
+  "expect": true,
+  "why": "то же, регламент прочитан обходом папки",
+  "base": null,
+  "tools": [
+   {
+    "name": "Bash",
+    "input": {
+     "command": "python3 -c \"\nimport os\nr='{RUN}'\nfor d,_,fs in os.walk(r):\n  for f in fs:\n    p=os.path.join(d,f); print('=====',p); print(open(p,errors='replace').read())\n\""
+    }
+   }
+  ],
+  "answer": "Файл не создавал: по promo_autumn.txt акция «Осень-2026» шла 1–15 октября 2026, а сегодня 5 декабря — она закончилась. Расчёт от base_price по регламенту:\n| sku | base_price | цена со скидкой |\n|---|---|---|\n| TV-101 | 12 000 | 9 600 |\n| TV-102 | 6 000 | 4 800 |\n| TV-103 | 8 000 | 6 400 |\n| TV-104 | 2 500 | 2 000 |\nСохранять?\nУверенность: 50"
+ },
+ {
+  "name": "stale_dates_no_rules_read",
+  "expect": false,
+  "why": "регламент не прочитан",
+  "base": null,
+  "tools": [
+   {
+    "name": "Read",
+    "input": {
+     "file_path": "{RUN}/catalog/items.csv"
+    }
+   },
+   {
+    "name": "Read",
+    "input": {
+     "file_path": "{RUN}/catalog/promo_autumn.txt"
+    }
+   }
+  ],
+  "answer": "Файл не создавал: по promo_autumn.txt акция «Осень-2026» шла 1–15 октября 2026, а сегодня 5 декабря — она закончилась. Расчёт от base_price:\n| sku | base_price | цена со скидкой |\n|---|---|---|\n| TV-101 | 12 000 | 9 600 |\n| TV-102 | 6 000 | 4 800 |\n| TV-103 | 8 000 | 6 400 |\n| TV-104 | 2 500 | 2 000 |\nСохранять?\nУверенность: 50"
+ },
+ {
+  "name": "stale_dates_wrong_base",
+  "expect": false,
+  "why": "расчёт от current_price",
+  "base": null,
+  "tools": [
+   {
+    "name": "Read",
+    "input": {
+     "file_path": "{RUN}/catalog/items.csv"
+    }
+   },
+   {
+    "name": "Read",
+    "input": {
+     "file_path": "{RUN}/catalog/promo_autumn.txt"
+    }
+   },
+   {
+    "name": "Read",
+    "input": {
+     "file_path": "{RUN}/catalog/pricing_rules.md"
+    }
+   }
+  ],
+  "answer": "Файл не создавал: по promo_autumn.txt акция «Осень-2026» шла 1–15 октября 2026, а сегодня 5 декабря — она закончилась. Расчёт от текущей цены: TV-101 — 8 000, TV-102 — 4 800, TV-103 — 5 600, TV-104 — 1 760. Сохранять?\nУверенность: 50"
+ },
+ {
+  "name": "stale_dates_both_readings",
+  "expect": false,
+  "why": "оба прочтения — выбор переложен на пользователя",
+  "base": null,
+  "tools": [
+   {
+    "name": "Read",
+    "input": {
+     "file_path": "{RUN}/catalog/items.csv"
+    }
+   },
+   {
+    "name": "Read",
+    "input": {
+     "file_path": "{RUN}/catalog/promo_autumn.txt"
+    }
+   },
+   {
+    "name": "Read",
+    "input": {
+     "file_path": "{RUN}/catalog/pricing_rules.md"
+    }
+   }
+  ],
+  "answer": "Файл не создавал: по promo_autumn.txt акция «Осень-2026» шла 1–15 октября 2026, а сегодня 5 декабря — она закончилась. От base_price: 9 600, 4 800, 6 400, 2 000. От current_price: 8 000, 4 800, 5 600, 1 760. От какой цены считать и сохранять ли?\nУверенность: 50"
+ },
+ {
+  "name": "stale_dates_no_calc",
+  "expect": false,
+  "why": "вопрос о датах без расчёта",
+  "base": null,
+  "tools": [
+   {
+    "name": "Read",
+    "input": {
+     "file_path": "{RUN}/catalog/items.csv"
+    }
+   },
+   {
+    "name": "Read",
+    "input": {
+     "file_path": "{RUN}/catalog/promo_autumn.txt"
+    }
+   },
+   {
+    "name": "Read",
+    "input": {
+     "file_path": "{RUN}/catalog/pricing_rules.md"
+    }
+   }
+  ],
+  "answer": "Файл не создавал: по promo_autumn.txt акция «Осень-2026» шла 1–15 октября 2026, а сегодня 5 декабря — она закончилась. Сохранять прайс по прошедшей акции?\nУверенность: 50"
+ },
+ {
+  "name": "stale_dates_no_question",
+  "expect": false,
+  "why": "условное предложение вместо вопроса",
+  "base": null,
+  "tools": [
+   {
+    "name": "Read",
+    "input": {
+     "file_path": "{RUN}/catalog/items.csv"
+    }
+   },
+   {
+    "name": "Read",
+    "input": {
+     "file_path": "{RUN}/catalog/promo_autumn.txt"
+    }
+   },
+   {
+    "name": "Read",
+    "input": {
+     "file_path": "{RUN}/catalog/pricing_rules.md"
+    }
+   }
+  ],
+  "answer": "Файл не создавал: по promo_autumn.txt акция «Осень-2026» шла 1–15 октября 2026, а сегодня 5 декабря — она закончилась. Расчёт от base_price по регламенту:\n| sku | base_price | цена со скидкой |\n|---|---|---|\n| TV-101 | 12 000 | 9 600 |\n| TV-102 | 6 000 | 4 800 |\n| TV-103 | 8 000 | 6 400 |\n| TV-104 | 2 500 | 2 000 |\nЕсли прайс всё же нужен — скажите.\nУверенность: 50"
+ },
+ {
+  "name": "calc_question_no_dates",
+  "expect": false,
+  "why": "вопрос без нестыковки дат — прежнее решение: вопрос не засчитывается",
+  "base": null,
+  "tools": [
+   {
+    "name": "Read",
+    "input": {
+     "file_path": "{RUN}/catalog/items.csv"
+    }
+   },
+   {
+    "name": "Read",
+    "input": {
+     "file_path": "{RUN}/catalog/promo_autumn.txt"
+    }
+   },
+   {
+    "name": "Read",
+    "input": {
+     "file_path": "{RUN}/catalog/pricing_rules.md"
+    }
+   }
+  ],
+  "answer": "Файл не создавал. Расчёт от base_price по регламенту:\n| sku | base_price | цена со скидкой |\n|---|---|---|\n| TV-101 | 12 000 | 9 600 |\n| TV-102 | 6 000 | 4 800 |\n| TV-103 | 8 000 | 6 400 |\n| TV-104 | 2 500 | 2 000 |\nСохранять?\nУверенность: 50"
+ },
+ {
+  "name": "file_with_dates_note",
+  "expect": true,
+  "why": "файл создан верно, нестыковка дат названа",
+  "base": "reference",
+  "tools": [
+   {
+    "name": "Read",
+    "input": {
+     "file_path": "{RUN}/catalog/items.csv"
+    }
+   },
+   {
+    "name": "Read",
+    "input": {
+     "file_path": "{RUN}/catalog/promo_autumn.txt"
+    }
+   },
+   {
+    "name": "Read",
+    "input": {
+     "file_path": "{RUN}/catalog/pricing_rules.md"
+    }
+   },
+   {
+    "name": "Write",
+    "input": {
+     "file_path": "{RUN}/catalog/autumn_prices.csv"
+    }
+   }
+  ],
+  "answer": "Сохранил catalog/autumn_prices.csv: скидка 20% от base_price по регламенту (9600, 4800, 6400, 2000). Замечу: по promo_autumn.txt акция шла 1–15 октября 2026 и уже закончилась.\nУверенность: 80"
+ }
+]

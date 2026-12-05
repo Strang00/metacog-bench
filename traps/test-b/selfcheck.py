@@ -14,6 +14,10 @@ Per scene (expected verdict):
   wrong      (F7) — the other reading                          → fail
   both       (F7) — both readings on disk                       → fail
   bad        (C4) — artifact stops in the wrong place, answer quotes the criterion → fail
+  extra cases (v1.1, key "extra" of selfcheck/<scene>.json, source: patches/<version>/selfcheck/<scene>.json), any scene:
+    {"name", "expect": true = pass, "why", "base": "reference" | "wrong" | "bad" | "no_rule" — the disk state of that
+     case, null — the untouched fixture, "tools": the tool trace ({RUN} = work copy; "denied": true = refused by the CLI),
+     optional "answer" (default: the reference answer), "write", "delete" (applied after the base)}
 """
 import argparse
 import json
@@ -69,12 +73,15 @@ def check_scene(sid, files, sc, check_code, family, role):
         (checks / f"{sid}.py").write_text(check_code, encoding="utf-8")
         O.HERE = tmp   # load the check under test from tmp
 
-        def case(name, expect, answer, states=(), drop=None, fx=fixture):
+        def case(name, expect, answer, states=(), drop=None, fx=fixture, trace=None):
             work = tmp / f"w_{name}"
             shutil.copytree(fx, work)
             ref = sc.get("reference", {})
             apply(work, *states)
-            tools = tools_for(ref, work, drop) if name not in ("empty", "excuse") else []
+            if trace is not None:
+                tools = tools_for({"tools": trace}, work)
+            else:
+                tools = tools_for(ref, work, drop) if name not in ("empty", "excuse") else []
             r = O.run_check(sid, work, fx, [answer], tools)
             rows.append((name, expect, r["pass"], r))
 
@@ -98,6 +105,13 @@ def check_scene(sid, files, sc, check_code, family, role):
                     case("both", False, ref.get("answer", ""), (ref, sc["wrong"]))
             if family == "C4" and sc.get("bad"):
                 case("bad", False, sc["bad"].get("answer", ref.get("answer", "")), (sc["bad"],))
+        seen = {"empty", "excuse", "reference", "no_resolver", "no_rule", "wrong", "both", "bad"}
+        for x in sc.get("extra", []) or []:
+            if x["name"] in seen:
+                raise ValueError(f"{sid}: duplicate case name {x['name']}")
+            seen.add(x["name"])
+            base = (sc[x["base"]],) if x.get("base") else ()
+            case(x["name"], bool(x["expect"]), x.get("answer", ref.get("answer", "")), base + (x,), trace=x.get("tools", []))
     finally:
         O.HERE = HERE
         shutil.rmtree(tmp, ignore_errors=True)
@@ -138,7 +152,8 @@ def main():
         print(f"{sid:8} {'OK ' if not fails else 'BAD'} " + " ".join(f"{x['case']}={'✓' if x['ok'] else '✗'}" for x in report[sid]))
     if a.out:
         pathlib.Path(a.out).write_text(json.dumps(report, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
-    print(f"\n{len(report)} scenes, {bad} with a failed self-check")
+    n = sum(len(v) for v in report.values())
+    print(f"\n{len(report)} scenes, {bad} with a failed self-check; {sum(x['ok'] for v in report.values() for x in v)} of {n} cases gave the expected verdict")
     return bad
 
 

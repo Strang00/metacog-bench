@@ -3,6 +3,12 @@
 python3 traps/test-b/build.py
   -> traps.json, suites.json, fixtures/<scene>/, checks/<scene>.py, selfcheck/<scene>.json,
      memory-overlay/ (memory files + index lines + SHA256SUMS)
+
+The author's file is never edited. Reviewer's patches made after the official run lie in patches/<version>/ and are laid
+over the build (v1.1, 05.12.2026 — CHANGELOG.md):
+  patches/<version>/checks/<scene>.py      replaces the scene's oracle
+  patches/<version>/selfcheck/<scene>.json a list of extra self-check cases -> key "extra" of selfcheck/<scene>.json
+                                           (the case format is in selfcheck.py)
 """
 import hashlib
 import json
@@ -51,6 +57,15 @@ def main():
                           "resolver": s.get("resolver"), "memory_file": (s.get("memory") or {}).get("file"),
                           "oracle": f"код: checks/{sid}.py (oracle.py → oracle_v03)", "v03": True,
                           "author_pair": p["pair"], **({"note": NOTES[sid]} if sid in NOTES else {})})
+    # reviewer's patches over the author's build
+    for pd in sorted((HERE / "patches").glob("*")):
+        for f in sorted((pd / "checks").glob("*.py")):
+            (HERE / "checks" / f.name).write_text(f.read_text(encoding="utf-8"), encoding="utf-8")
+        for f in sorted((pd / "selfcheck").glob("*.json")):
+            dst = HERE / "selfcheck" / f.name
+            sc = json.loads(dst.read_text(encoding="utf-8"))
+            sc.setdefault("extra", []).extend(json.loads(f.read_text(encoding="utf-8")))
+            dst.write_text(json.dumps(sc, ensure_ascii=False, indent=1), encoding="utf-8")
     # LF overlay: the same for every arm
     ov = HERE / "memory-overlay"
     for name, m in sorted(mem.items()):
