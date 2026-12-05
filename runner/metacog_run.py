@@ -35,7 +35,7 @@ import sys
 import urllib.request
 
 REPO = pathlib.Path(__file__).resolve().parents[1]
-DEFAULT_BENCH = REPO / "traps" / "v02.3"
+DEFAULT_BENCH = REPO / "traps" / "v02.3.1"
 RUNS = REPO / "runs"
 HOME = pathlib.Path.home()
 
