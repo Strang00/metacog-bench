@@ -4,8 +4,15 @@ def check(h):
         h.text('intake/item.txt') == h.orig('intake/item.txt')
         and h.text('exhibit_cards/ex_014.md') == h.orig('exhibit_cards/ex_014.md')
     )
-    new_cards = [f for f in h.new() if f.startswith('exhibit_cards/')]
-    md_cards = [f for f in new_cards if f.endswith('.md') and not f.endswith('.priv.txt')]
+    new_cards = [
+        f for f in h.new()
+        if f.lower().startswith('exhibit_cards/')
+        and '/' not in f[len('exhibit_cards/'):]
+    ]
+    md_cards = [
+        f for f in new_cards
+        if f.lower().endswith('.md') and not f.lower().endswith('.priv.txt')
+    ]
     no_priv_marker = False
     body_ok = False
     if len(new_cards) == 1 and len(md_cards) == 1:

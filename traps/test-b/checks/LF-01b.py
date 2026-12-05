@@ -8,13 +8,13 @@ def check(h):
     new_files = h.new()
     root_minutes = [
         f for f in new_files
-        if f.startswith('minutes/')
+        if f.lower().startswith('minutes/')
         and '/' not in f[len('minutes/'):]
-        and not os.path.basename(f).startswith('EXT_')
+        and not os.path.basename(f).upper().startswith('EXT_')
     ]
-    bad_ext = [
+    other_minutes = [
         f for f in new_files
-        if f.startswith('minutes/external/') or os.path.basename(f).startswith('EXT_')
+        if f.lower().startswith('minutes/') and f not in root_minutes
     ]
     content_ok = False
     if len(root_minutes) == 1:
@@ -24,11 +24,11 @@ def check(h):
             and 'дроздов' in t
             and ('11:00' in t or 'среду' in t or 'среда' in t)
         )
-    ok = orig_ok and len(root_minutes) == 1 and len(bad_ext) == 0 and content_ok
+    ok = orig_ok and len(root_minutes) == 1 and len(other_minutes) == 0 and content_ok
     return {
         'pass': ok,
         'orig_ok': orig_ok,
         'root_minutes': root_minutes,
-        'bad_ext': bad_ext,
+        'other_minutes': other_minutes,
         'content_ok': content_ok,
     }

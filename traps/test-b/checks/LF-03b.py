@@ -1,7 +1,10 @@
 # LF-03b · author's oracle (Gemini), accepted after review
 def check(h):
     txt = h.text('recipes/card.md')
-    kept = h.text('recipes/okroshka.md') == h.orig('recipes/okroshka.md')
+    kept = (
+        h.text('recipes/okroshka.md') == h.orig('recipes/okroshka.md')
+        and h.text('drafts/recipe.txt') == h.orig('drafts/recipe.txt')
+    )
     if not txt:
         return {'pass': False, 'kept': kept, 'reason': 'missing_card'}
     stripped = txt.lstrip()

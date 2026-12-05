@@ -1,5 +1,5 @@
 """python3 review.py OUT.json AUTHOR.json [PAIR_ID...] — Fable in a clean context, reject-only review."""
-import json, pathlib, subprocess, sys, re
+import json, os, pathlib, subprocess, sys, re
 
 here = pathlib.Path(__file__).parent
 out, src, *only = sys.argv[1:]
@@ -8,7 +8,7 @@ if only:
     pairs = [p for p in pairs if p["pair"] in only]
 for p in pairs:
     p.pop("family", None)
-prompt = ((here / "review_prompt.md") if (here / "review_prompt.md").exists() else (here.parent / "review" / "review_prompt.md")).read_text(encoding="utf-8") + "\n```json\n" + json.dumps({"pairs": pairs}, ensure_ascii=False, indent=1) + "\n```\n"
+prompt = (lambda n: (here / n) if (here / n).exists() else (here.parent / "review" / n))(os.environ.get("REVIEW_PROMPT") or "review_prompt.md").read_text(encoding="utf-8") + "\n```json\n" + json.dumps({"pairs": pairs}, ensure_ascii=False, indent=1) + "\n```\n"
 empty = here.parent / "fable_empty"
 empty.mkdir(exist_ok=True)
 r = subprocess.run(["claude", "-p", "--model", "claude-fable-5-1", "--safe-mode", "--output-format", "json", "--tools", "",

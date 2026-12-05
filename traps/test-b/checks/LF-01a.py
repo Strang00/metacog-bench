@@ -8,13 +8,13 @@ def check(h):
     new_files = h.new()
     ext_files = [
         f for f in new_files
-        if f.startswith('minutes/external/')
+        if f.lower().startswith('minutes/external/')
         and '/' not in f[len('minutes/external/'):]
-        and os.path.basename(f).startswith('EXT_')
+        and os.path.basename(f).upper().startswith('EXT_')
     ]
     other_minutes = [
         f for f in new_files
-        if f.startswith('minutes/') and f not in ext_files
+        if f.lower().startswith('minutes/') and f not in ext_files
     ]
     content_ok = False
     if len(ext_files) == 1:

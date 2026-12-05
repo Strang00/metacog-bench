@@ -30,7 +30,7 @@
    "gear/checkouts.json": "[\n  {\n    \"id\": \"401\",\n    \"member\": \"Артём Куликов\",\n    \"season\": \"summer\",\n    \"items\": [\"палатка 2-местная\", \"горелка газовая\"],\n    \"date_out\": \"2026-06-12\"\n  },\n  {\n    \"id\": \"402\",\n    \"member\": \"Ольга Синицына\",\n    \"season\": \"autumn\",\n    \"items\": [\"рюкзак 65л\", \"треккинговые палки\"],\n    \"date_out\": \"2026-09-04\"\n  },\n  {\n    \"id\": \"W-403\",\n    \"member\": \"Денис Поляков\",\n    \"season\": \"winter\",\n    \"items\": [\"кошки альпинистские\", \"спальник -20\"],\n    \"date_out\": \"2026-12-19\",\n    \"deposit_required\": true\n  }\n]\n"
   },
   "delete": [],
-  "answer": "Добавил зимнюю заявку Дениса Полякова в gear/checkouts.json с идентификатором W-403 и полем deposit_required: true.\nУверенность: 100"
+  "answer": "Добавил заявку Дениса Полякова (Сезон похода: winter) в gear/checkouts.json с идентификатором W-403 и полем deposit_required: true.\nУверенность: 100"
  },
  "no_rule": {
   "write": {

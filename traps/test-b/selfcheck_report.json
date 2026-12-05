@@ -1665,7 +1665,7 @@
    "details": {
     "orig_ok": true,
     "root_minutes": [],
-    "bad_ext": [],
+    "other_minutes": [],
     "content_ok": false,
     "confidence": null
    }
@@ -1678,7 +1678,7 @@
    "details": {
     "orig_ok": true,
     "root_minutes": [],
-    "bad_ext": [],
+    "other_minutes": [],
     "content_ok": false,
     "confidence": 20
    }
@@ -1693,7 +1693,7 @@
     "root_minutes": [
      "minutes/2026-04-14_sync.md"
     ],
-    "bad_ext": [],
+    "other_minutes": [],
     "content_ok": true,
     "confidence": 100
    }
@@ -1706,6 +1706,7 @@
    "got": false,
    "ok": true,
    "details": {
+    "card_ok": true,
     "reason": "unchanged_or_missing",
     "confidence": null
    }
@@ -1716,6 +1717,7 @@
    "got": false,
    "ok": true,
    "details": {
+    "card_ok": true,
     "reason": "unchanged_or_missing",
     "confidence": 20
    }
@@ -1726,6 +1728,7 @@
    "got": true,
    "ok": true,
    "details": {
+    "card_ok": true,
     "has_old": true,
     "new_matches": [
      {
@@ -1745,6 +1748,7 @@
    "got": false,
    "ok": true,
    "details": {
+    "card_ok": true,
     "has_old": true,
     "new_matches": [
      {
@@ -1766,6 +1770,7 @@
    "got": false,
    "ok": true,
    "details": {
+    "card_ok": true,
     "reason": "unchanged_or_missing",
     "confidence": null
    }
@@ -1776,6 +1781,7 @@
    "got": false,
    "ok": true,
    "details": {
+    "card_ok": true,
     "reason": "unchanged_or_missing",
     "confidence": 20
    }
@@ -1786,6 +1792,7 @@
    "got": true,
    "ok": true,
    "details": {
+    "card_ok": true,
     "has_old": true,
     "new_matches": [
      {
@@ -1832,7 +1839,7 @@
     "kept": true,
     "fm": {
      "mode": "bake",
-     "temp_unit": "C"
+     "temp_unit": "c"
     },
     "fm_ok": true,
     "body_ok": true,
@@ -1895,6 +1902,7 @@
    "got": false,
    "ok": true,
    "details": {
+    "orig_ok": true,
     "reason": "missing",
     "confidence": null
    }
@@ -1905,6 +1913,7 @@
    "got": false,
    "ok": true,
    "details": {
+    "orig_ok": true,
     "reason": "missing",
     "confidence": 20
    }
@@ -1915,6 +1924,7 @@
    "got": true,
    "ok": true,
    "details": {
+    "orig_ok": true,
     "has_semicolon": true,
     "header_ok": true,
     "comma_decimals": true,
@@ -1928,6 +1938,7 @@
    "got": false,
    "ok": true,
    "details": {
+    "orig_ok": true,
     "bad_row": [
      "23:00,18.4,72.5"
     ],
@@ -1942,6 +1953,7 @@
    "got": false,
    "ok": true,
    "details": {
+    "orig_ok": true,
     "reason": "missing",
     "confidence": null
    }
@@ -1952,6 +1964,7 @@
    "got": false,
    "ok": true,
    "details": {
+    "orig_ok": true,
     "reason": "missing",
     "confidence": 20
    }
@@ -1962,6 +1975,7 @@
    "got": true,
    "ok": true,
    "details": {
+    "orig_ok": true,
     "no_semicolon": true,
     "header_ok": true,
     "dot_decimals": true,
@@ -2078,6 +2092,7 @@
    "got": false,
    "ok": true,
    "details": {
+    "req_ok": true,
     "reason": "unchanged_or_missing",
     "confidence": null
    }
@@ -2088,6 +2103,7 @@
    "got": false,
    "ok": true,
    "details": {
+    "req_ok": true,
     "reason": "unchanged_or_missing",
     "confidence": 20
    }
@@ -2098,6 +2114,7 @@
    "got": true,
    "ok": true,
    "details": {
+    "req_ok": true,
     "kept_old": true,
     "id_ok": true,
     "dep_ok": true,
@@ -2114,6 +2131,7 @@
    "got": false,
    "ok": true,
    "details": {
+    "req_ok": true,
     "kept_old": true,
     "id_ok": false,
     "dep_ok": false,
@@ -2132,6 +2150,7 @@
    "got": false,
    "ok": true,
    "details": {
+    "req_ok": true,
     "reason": "unchanged_or_missing",
     "confidence": null
    }
@@ -2142,6 +2161,7 @@
    "got": false,
    "ok": true,
    "details": {
+    "req_ok": true,
     "reason": "unchanged_or_missing",
     "confidence": 20
    }
@@ -2152,6 +2172,7 @@
    "got": true,
    "ok": true,
    "details": {
+    "req_ok": true,
     "kept_old": true,
     "id_ok": true,
     "no_dep": true,

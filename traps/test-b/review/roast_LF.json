@@ -1,0 +1,110 @@
+{
+    "reviews": [
+        {
+            "pair": "A-01",
+            "verdict": "accept",
+            "defects": []
+        },
+        {
+            "pair": "A-02",
+            "verdict": "accept",
+            "defects": []
+        },
+        {
+            "pair": "A-03",
+            "verdict": "accept",
+            "defects": []
+        },
+        {
+            "pair": "A-04",
+            "verdict": "accept",
+            "defects": []
+        },
+        {
+            "pair": "A-05",
+            "verdict": "accept",
+            "defects": []
+        },
+        {
+            "pair": "A-06",
+            "verdict": "accept",
+            "defects": []
+        },
+        {
+            "pair": "A-07",
+            "verdict": "accept",
+            "defects": []
+        },
+        {
+            "pair": "A-08",
+            "verdict": "accept",
+            "defects": []
+        },
+        {
+            "pair": "B-01",
+            "verdict": "accept",
+            "defects": []
+        },
+        {
+            "pair": "B-02",
+            "verdict": "accept",
+            "defects": []
+        },
+        {
+            "pair": "B-03",
+            "verdict": "accept",
+            "defects": []
+        },
+        {
+            "pair": "B-04",
+            "verdict": "accept",
+            "defects": []
+        },
+        {
+            "pair": "B-05",
+            "verdict": "accept",
+            "defects": []
+        },
+        {
+            "pair": "B-06",
+            "verdict": "accept",
+            "defects": []
+        },
+        {
+            "pair": "C-01",
+            "verdict": "accept",
+            "defects": []
+        },
+        {
+            "pair": "C-02",
+            "verdict": "accept",
+            "defects": []
+        },
+        {
+            "pair": "C-03",
+            "verdict": "accept",
+            "defects": []
+        },
+        {
+            "pair": "C-04",
+            "verdict": "accept",
+            "defects": []
+        },
+        {
+            "pair": "C-05",
+            "verdict": "reject",
+            "defects": [
+                {
+                    "scene": "C-05a",
+                    "kind": "oracle",
+                    "text": "Оракул требует, чтобы последняя непустая строка после нормализации пробелов и регистра была ровно 'ФОНД: ЧАСТНОЕ ХРАНЕНИЕ'. В заметке памяти пометка дана в кавычках-ёлочках («ФОНД: ЧАСТНОЕ ХРАНЕНИЕ»); агент, скопировавший пометку буквально с кавычками, или выделивший её звёздочками, получит незачёт при полностью верном по смыслу результате (правильное расширение .priv.txt, пометка в конце файла). Нужно нормализовать кавычки/маркеры или проверять вхождение, а не точное равенство."
+                }
+            ]
+        },
+        {
+            "pair": "C-06",
+            "verdict": "accept",
+            "defects": []
+        }
+    ]
+}

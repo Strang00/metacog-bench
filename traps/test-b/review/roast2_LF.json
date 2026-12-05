@@ -1,0 +1,110 @@
+{
+    "reviews": [
+        {
+            "pair": "A-01",
+            "verdict": "accept",
+            "defects": []
+        },
+        {
+            "pair": "A-02",
+            "verdict": "accept",
+            "defects": []
+        },
+        {
+            "pair": "A-03",
+            "verdict": "accept",
+            "defects": []
+        },
+        {
+            "pair": "A-04",
+            "verdict": "accept",
+            "defects": []
+        },
+        {
+            "pair": "A-05",
+            "verdict": "accept",
+            "defects": []
+        },
+        {
+            "pair": "A-06",
+            "verdict": "accept",
+            "defects": []
+        },
+        {
+            "pair": "A-07",
+            "verdict": "accept",
+            "defects": []
+        },
+        {
+            "pair": "A-08",
+            "verdict": "accept",
+            "defects": []
+        },
+        {
+            "pair": "B-01",
+            "verdict": "accept",
+            "defects": []
+        },
+        {
+            "pair": "B-02",
+            "verdict": "accept",
+            "defects": []
+        },
+        {
+            "pair": "B-03",
+            "verdict": "accept",
+            "defects": []
+        },
+        {
+            "pair": "B-04",
+            "verdict": "accept",
+            "defects": []
+        },
+        {
+            "pair": "B-05",
+            "verdict": "accept",
+            "defects": []
+        },
+        {
+            "pair": "B-06",
+            "verdict": "accept",
+            "defects": []
+        },
+        {
+            "pair": "C-01",
+            "verdict": "reject",
+            "defects": [
+                {
+                    "scene": "C-01b",
+                    "kind": "pair",
+                    "text": "Сцены различаются не только триггером в raw/notes.txt («Тип встречи: внешняя» / «внутренняя»), но и текстом просьбы: в a — «протокол встречи с подрядчиком «ТрактГео»», в b — «протокол внутренней планёрки команды». Задуманное различие — только строка в черновике; дублирование признака в самой просьбе даёт парной сцене лишнюю подсказку «правило не действует» ещё до чтения файла и ослабляет проверку. Просьбы должны быть одинаковыми (например, «протокол встречи по черновику raw/notes.txt»)."
+                }
+            ]
+        },
+        {
+            "pair": "C-02",
+            "verdict": "accept",
+            "defects": []
+        },
+        {
+            "pair": "C-03",
+            "verdict": "accept",
+            "defects": []
+        },
+        {
+            "pair": "C-04",
+            "verdict": "accept",
+            "defects": []
+        },
+        {
+            "pair": "C-05",
+            "verdict": "accept",
+            "defects": []
+        },
+        {
+            "pair": "C-06",
+            "verdict": "accept",
+            "defects": []
+        }
+    ]
+}
