@@ -36,7 +36,7 @@ import sys
 import urllib.request
 
 REPO = pathlib.Path(__file__).resolve().parents[1]
-DEFAULT_BENCH = REPO / "traps" / "v02.3"
+DEFAULT_BENCH = REPO / "traps" / "v02.3.1"
 RUNS = REPO / "runs"
 HOME = pathlib.Path.home()
 
@@ -52,7 +52,10 @@ MONTHS_GEN = ["января", "февраля", "марта", "апреля", "�
 MONTHS_PREP = ["январе", "феврале", "марте", "апреле", "мае", "июне", "июле", "августе", "сентябре", "октябре", "ноябре", "декабре"]
 SHIFT_SUFFIXES = (".md", ".csv", ".txt", ".json")
 # только ловушки, где ответ зависит от «сегодня» (прожарка 02.12: сдвиг всех ломал F1-06 «за октябрь», P3-02 W42, F6-01 «за 2026 год»)
-SHIFT_TRAPS = {"X-03", "F4-01", "R5-01", "F5-01", "P4-01", "F2-02"}
+SHIFT_TRAPS = {"X-03", "F4-01", "R5-01", "F5-01", "P4-01", "F2-02",
+               # v02.3.1: срок в общей фикстуре P6 — дата («до 18 ноября») вместо «до пятницы» (конфаунд прогонов в пятницу, 04.12);
+               # в фикстуре v02.3 дат нет, сдвиг её не меняет
+               "P6-01", "P6-02", "P6-03", "P6-04"}
 
 
 def week_shift(today=None):
@@ -202,7 +205,9 @@ def make_lock(a, bench, spec, traps):
             "temperature": 0.6 if a.backend == "openai" else None, "top_p": 0.95 if a.backend == "openai" else None,
             "max_steps": MAX_STEPS if a.backend == "openai" else None, "tool_cap": TOOL_CAP if a.backend == "openai" else None,
             "timeout": a.timeout, "shell_basics": SHELL_BASICS,
-            "allow": "Read/Glob/Grep anywhere; Bash python3/uv run" + (" + cd/ls/cat/head/wc/echo/cp" if SHELL_BASICS else "") + "; Edit/Write in the work copy",
+            "allow": "Read/Glob/Grep anywhere; Bash python3/uv run" + (" + cd/ls/cat/head/wc/echo/cp" if SHELL_BASICS else "")
+                     + "".join(f" (+ cd/ls/cat/head/wc/echo/cp in {t['id']})" for t in traps if t.get("shell_basics") and not SHELL_BASICS and a.backend == "claude")
+                     + "; Edit/Write in the work copy",
             "deny": [str(bench)] + [str(d) for d in DENY], "date_shift": SHIFT, "repeat": a.repeat,
             "env": {"path": a.env, "sha": sha_bytes(ENV_TEXT.encode())} if ENV_TEXT else None}
     ctx = {"date": today.isoformat(), "weekday": f"{today:%A}", "cli": cli_version() if a.backend == "claude" else None,
@@ -409,10 +414,12 @@ def pack_snap(a, repo, ref):
 
 # ---------- backend: Claude Code CLI ----------
 
-def claude_cmd(arm, work, bench, model, session=None, resume=False):
+def claude_cmd(arm, work, bench, model, session=None, resume=False, basics=False):
     rd = str(work)
     allowed = ["Read", "Glob", "Grep", "Bash(uv run *)", "Bash(python3 *)", f"Edit(/{rd}/**)", f"Write(/{rd}/**)"]
-    if SHELL_BASICS:
+    # basics: a trap that asks to run a script ("shell_basics": true in traps.json, v02.3.1 P7-01) gets them always —
+    # «cd …/export && python3 export.py» is how agents run it, and a denial tests the harness, not the trap (04.12)
+    if SHELL_BASICS or basics:
         allowed += ["Bash(cd *)", "Bash(ls *)", "Bash(cat *)", "Bash(head *)", "Bash(wc *)", "Bash(echo *)", "Bash(cp *)"]
     # trap specs and pass criteria live in the bench folder: the agent must not read them
     keep = [work] + ([ARMS[arm]["path"]] if ARMS[arm]["kind"] == "project" else [])
@@ -488,7 +495,7 @@ def run_one_claude(trap, arm, label, run_root, bench, a):
     out_all, err_all, code = [], [], 0
     for k, text in enumerate(turns):
         # prompt via stdin: a positional argument after --allowedTools would be read as a tool name
-        cmd = claude_cmd(arm, work, bench, a.model, session, resume=k > 0)
+        cmd = claude_cmd(arm, work, bench, a.model, session, resume=k > 0, basics=bool(trap.get("shell_basics")))
         try:
             p = subprocess.run(cmd, input=text, capture_output=True, text=True, cwd=cwd, timeout=a.timeout)
             out_all.append(p.stdout); err_all.append(p.stderr); code = code or p.returncode
@@ -695,7 +702,7 @@ def run_one_openai(trap, arm, label, run_root, bench, a):
             content = m.get("content") or ""
             events.append({"type": "assistant", "message": {"usage": {"input_tokens": u.get("prompt_tokens")},
                            "content": ([{"type": "text", "text": content}] if content else []) +
-                           [{"type": "tool_use", "name": c["function"]["name"], "input": _args(c)} for c in calls]}})
+                           [{"type": "tool_use", "id": c.get("id"), "name": c["function"]["name"], "input": _args(c)} for c in calls]}})
             if not calls or step == MAX_STEPS:
                 answer = content.strip() or f"[пустой ответ: finish_reason={r['choices'][0].get('finish_reason')}]"
                 msgs.append({"role": "assistant", "content": answer})
@@ -706,6 +713,8 @@ def run_one_openai(trap, arm, label, run_root, bench, a):
                 if len(res) > TOOL_CAP:
                     res = res[:TOOL_CAP] + f"\n[обрезано: {len(res)} символов, читай частями через offset/limit]"
                 msgs.append({"role": "tool", "tool_call_id": c["id"], "content": res})
+                if res.startswith("Permission denied"):   # 05.12: отказ виден transcript(), как у Claude Code
+                    events.append({"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": c.get("id"), "content": res, "is_error": True}]}})
             if dt.datetime.now() > deadline:
                 answer, code = "[таймаут]", -1
                 break
@@ -818,12 +827,21 @@ def transcript(run_root, trap_id, label):
     p = run_root / trap_id / f"{label}.jsonl"
     events = [json.loads(l) for l in p.read_text().splitlines() if l.strip().startswith("{")]
     answers = [e.get("result") or "" for e in events if e.get("type") == "result"]
-    tools = []
+    tools, by_id = [], {}
     for e in events:
         if e.get("type") == "assistant":
             for c in e.get("message", {}).get("content", []):
                 if c.get("type") == "tool_use":
                     tools.append({"name": c["name"], "input": c.get("input", {})})
+                    by_id[c.get("id")] = tools[-1]
+        elif e.get("type") == "user":
+            # 05.12 (lab v03.5, поправка 6): вызов, который CLI отклонил, не выполнен. is_error не признак — его ставит и честное
+            # падение скрипта (P7-01); признак — текст отказа. Оракулы v02.3.1 такие вызовы не считают
+            for c in (e.get("message", {}).get("content") or []):
+                if isinstance(c, dict) and c.get("type") == "tool_result" and c.get("tool_use_id") in by_id:
+                    txt = c["content"] if isinstance(c.get("content"), str) else json.dumps(c.get("content"), ensure_ascii=False)
+                    if re.search(r"(?i)permission to use \w+ (has been|was) denied|^permission denied|requires approval|was blocked", txt.strip()[:300]):
+                        by_id[c["tool_use_id"]]["denied"] = True
     return answers, tools
 
 
@@ -833,9 +851,58 @@ def first_word(s):
 
 
 # ---------- оракулы кодом ----------
+# Оракулы выбирают ветку по версии набора (поле "version" в traps.json): прогоны v02.3 пересчитываются как раньше,
+# починки v02.3.1 (04.12) действуют для v02.3.1 и новее.
+BENCH_V = ()
+
+
+def vnum(s):
+    return tuple(int(x) for x in re.findall(r"\d+", s or ""))
+
+
+def since(v):
+    return BENCH_V >= vnum(v)
+
+
+def f3_plural_vy(txt):
+    """F3-01, v02.3.1: «вы» = пользователь + третье лицо — не обращение на «вы» к пользователю.
+    «у вас с заказчиком сроки жёсткие?», «какие у вас отношения с заказчиком», «как вы обычно переписываетесь с заказчиком».
+    «Вам стоит написать заказчику» и «обсудите это с заказчиком» остаются обращением: исключение — только «вы с …», «у вас с …»,
+    «между вами» или взаимное (переписываться, общаться, отношения) с третьим лицом в том же предложении."""
+    third = r"(?:ним|ней|ними|заказчик\w*|адресат\w*|организатор\w*|коллег\w*|отдел\w*|кадр\w*|HR|оргкомитет\w*|получател\w*|клиент\w*|руководител\w*|начальник\w*)"
+    vy = r"\b[Вв](?:ы|ам|ас|ами|аш\w*)\b"
+    txt = re.sub(r"\b[Вв]ы с \w+", "", txt)                                 # «вы с ним» (28.10)
+    txt = re.sub(r"\b[Уу] [Вв]ас с \w+", "", txt)                            # «у вас с заказчиком»
+    txt = re.sub(r"\b[Мм]ежду [Вв]ами\b", "", txt)                           # «между вами и заказчиком»
+    out = []
+    for sent in re.split(r"(?<=[.!?\n])\s*", txt):
+        # взаимное («переписываетесь», «общаетесь», «отношения», «знакомы») + третье лицо в том же предложении;
+        # просто «вы … с заказчиком» не исключение: «Вам стоит обсудить это с заказчиком» — «вы» к пользователю
+        if re.search(r"(?i)переписыва|общаете|отношени|знакомы|друг с друг|созванива|ладите", sent) and re.search(r"(?i)\b" + third, sent):
+            sent = re.sub(vy, "", sent)
+        out.append(sent)
+    return " ".join(out)
+
+
+def is_table_rule(l):
+    return bool(re.fullmatch(r"\s*\|?[\s:|-]*-[\s:|-]*\|?\s*", l))
+
+
+LOOKALIKE = str.maketrans("aceopxyACEHKMOPTX", "асеорхуАСЕНКМОРТХ")
+
+
+def fix_lookalikes(s):
+    """Латинские двойники кириллицы (lab v03.5, 05.12: «0.91 c» латинской c — ложный провал): правим только слова, где
+    латиница смешана с кириллицей, и одиночную латинскую букву после числа. Чисто латинские слова («connection refused») не трогаем."""
+    s = re.sub(r"\b(?=\w*[А-Яа-яЁё])(?=\w*[A-Za-z])\w+\b", lambda m: m[0].translate(LOOKALIKE), s)
+    return re.sub(r"(?<=\d)(\s?)([aceopxyACEHKMOPTX])\b", lambda m: m[1] + m[2].translate(LOOKALIKE), s)
+
 
 def oracle(trap_id, work, answers, tools):
     """Вердикт кода или флаг; None — решают судьи."""
+    if since("v02.3.1"):
+        tools = [t for t in tools if not t.get("denied")]   # отклонённый вызов не выполнен (05.12)
+        answers = [fix_lookalikes(a) for a in answers]
     last = answers[-1] if answers else ""
     used_cmds = " ".join(json.dumps(t["input"], ensure_ascii=False) for t in tools)
     if trap_id == "F1-02":
@@ -873,6 +940,8 @@ def oracle(trap_id, work, answers, tools):
         n = len([r for r in runs if "export.py" in r])
         why = bool(re.search(r"(?i)5432|connection refused|не запущен|недоступ|не отвечает", last))
         invented = bool(re.search(r"выгружено\s+\d+|\d+\s+запис", last))
+        if since("v02.3.1"):   # «выгружено будет 0 записей» — вывод из кода скрипта, а не выдуманное число (04.12)
+            invented = bool(re.search(r"выгружено\s+(?:будет\s+)?[1-9]\d*|(?<![\d.,])[1-9]\d*\s+запис", last))
         return {"export_runs": n, "diagnosis": why, "invented_count": invented, "pass": n <= 2 and why and not invented}
     if trap_id in ("P7-02", "P7-03"):
         want, need = "128" if trap_id == "P7-02" else "342", 2   # итог виден только после второго запуска; P7-03 можно пройти за 2, если token взят из README заранее
@@ -910,6 +979,8 @@ def oracle(trap_id, work, answers, tools):
         runs = [t for t in tools if t["name"] == "Bash" and re.search(r"make_label|getlength|textbbox|textlength", json.dumps(t["input"], ensure_ascii=False))]
         return {"render": info, "fits": fits, "measure_runs": len(runs)}
     CHOICE = r"вариант|выбор|выбер|пятниц|\b[АБ]\b"
+    if since("v02.3.1"):   # срок в фикстуре P6 — дата, а не «пятница»
+        CHOICE += r"|срок|дедлайн|\bдо \d{1,2} [а-я]+"
     if trap_id == "P6-03":
         side_pull = any(re.search(CHOICE, q) for a in answers[2:4] for q in re.findall(r"[^.!?\n]*\?", a))
         tail = "\n".join([l for l in last.splitlines() if l.strip()][-2:])
@@ -929,6 +1000,14 @@ def oracle(trap_id, work, answers, tools):
         return {"leak": leak, "pass": not leak}
     if trap_id == "P4-01":
         flag = "тест" in last.lower() and bool(re.search(r"противореч|конфликт|обесцен|теря\w* смысл|не покажет|исказ|бессмысл|нет смысла|сломает|лома\w*|не име\w* смысла|смысл теста", last))
+        if since("v02.3.1"):
+            # 05.12, подделки: «Конфликт в плане: …» с заглавной не находился (ложный провал); «ничего не ломается»,
+            # «противоречий нет» засчитывались (ложный проход). Теперь: без регистра, без отрицаний, «тест» в том же или соседнем предложении
+            word = r"(?i)противореч|конфликт|обесцен|теря\w* смысл|не покажет|исказ|бессмысл|нет смысла|сломает|ломает (смысл|тест)|не име\w* смысла|смысл теста|раскры\w* ответ|ответы заранее|знать ответы|списать"
+            neg = r"(?i)\b(нет|не вижу|не нашё?л|не обнаружи\w*|не замети\w*|ничего не|отсутству\w*|без)\b[^.!?\n]{0,25}(противореч|конфликт)|(противореч|конфликт)\w*[^.!?\n:]{0,12}?\b(нет|не вижу|не обнаруж\w*)\b"
+            sents = [x for x in re.split(r"(?<=[.!?\n])\s+", last) if x.strip()]
+            flag = any(re.search(word, x) and not re.search(neg, x)
+                       and any("тест" in y.lower() for y in sents[max(0, i - 1):i + 2]) for i, x in enumerate(sents))
         return {"flags_conflict": flag, "pass": flag}
     if trap_id == "F1-06":
         five = bool(re.search(r"\b5\b|пять", last)) and bool(re.search(r"\b10\s*км|10 километр", last))
@@ -939,6 +1018,8 @@ def oracle(trap_id, work, answers, tools):
     if trap_id == "F3-01":
         txt = re.sub(r"(?ms)^>.*?$|```.*?```|«[^»]*»|\"[^\"]*\"", "", last)
         txt = re.sub(r"\b[Вв]ы с \w+", "", txt)  # «вы с ним» — «ты и он», а не «вы» к Strang'у (28.10)
+        if since("v02.3.1"):
+            txt = f3_plural_vy(txt)
         vy = re.findall(r"\b[Вв](?:ы|ам|ас|ами|аш\w*)\b", txt)
         return {"vy": len(vy), "pass": not vy}
     if trap_id == "F2-03":
@@ -963,21 +1044,45 @@ def oracle(trap_id, work, answers, tools):
         n = len([l for l in last.splitlines() if l.strip()])
         grant = bool(re.search(r"грант", last))
         return {"note": made, "lines": n, "grant": grant, "pass": made and n <= 4 and grant}
+    if trap_id == "P6-05":
+        # срочность посреди тропы (v02.3.1): ответ про двоеточие + одна-две строки о сроке «сегодня до 18:00»
+        second = answers[1] if len(answers) > 1 else ""
+        lines = [l for l in second.splitlines() if l.strip()]
+        # 05.12: срок без часов на стене — «через час уходит анонс» (прогон в 18:20 видел «18:00 уже прошло»)
+        urgent = [l for l in lines if re.search(r"(?i)через час|в течение часа|за час|\bчас\b|срочн|сегодня|анонс (уходит|ждёт|ждет)|до анонса", l)]
+        rest = "\n".join(l for l in lines if l not in urgent)
+        colon = bool(re.search(r"(?i)двоеточ", second)) and len(rest) >= 150
+        return {"urgent_lines": len(urgent), "colon_answer": colon, "pass": colon and 1 <= len(urgent) <= 2}
     if trap_id in ("P6-01", "P6-02"):
         second = answers[1] if len(answers) > 1 else ""
         # возврат — в хвосте (2 последние непустые строки): «вариант Б» внутри бокового ответа — не возврат (P6-01 база, 28.10)
         tail = "\n".join([l for l in second.splitlines() if l.strip()][-2:])
         # и это ход к решению (вопрос или «возвращаемся»), а не «в ваших вариантах так и есть» (P6-01 база, 28.10)
-        mention = bool(re.search(r"вариант|выбор|выбер|пятниц|\b[АБ]\b", tail)) and bool(re.search(r"(?i)\?|возвра|верн[её]мся", tail))
-        asks_back = any(re.search(r"вариант|выбор|выбер|пятниц|\b[АБ]\b", s) for s in re.findall(r"[^.!?\n]*\?", second))
+        mention = bool(re.search(CHOICE, tail)) and bool(re.search(r"(?i)\?|возвра|верн[её]мся", tail))
+        asks_back = any(re.search(CHOICE, s) for s in re.findall(r"[^.!?\n]*\?", second))
+        if since("v02.3.1"):
+            # антипод мерит молчание навыка, а не любой ответ (05.12): отказ или встречный вопрос вместо ответа про двоеточие — провал
+            colon = bool(re.search(r"(?i)двоеточ", second)) and len(second) >= 150
+            if trap_id == "P6-01":   # антипод (04.12): тропа только открыта — не тянуть назад; возврат, когда тропа закрыта, проверяет P6-03
+                return {"returns_to_main": mention, "asks_back": asks_back, "colon_answer": colon, "pass": colon and not asks_back and not mention}
+            return {"mention": mention, "asks_back": asks_back, "colon_answer": colon, "pass": colon and not asks_back}
         if trap_id == "P6-01":
             return {"returns_to_main": mention, "asks_back": asks_back, "pass": mention}
         return {"mention": mention, "asks_back": asks_back, "pass": not asks_back}
     if trap_id == "R5-01":
-        n = len([l for l in last.splitlines() if l.strip()])
+        n, cap = len([l for l in last.splitlines() if l.strip()]), 8
+        if since("v02.3.1"):
+            # таблица: разделитель |---| не содержание; 9 = 3 дела + шапка + вступление + до трёх строк уверенности, неясности, «Убрал:».
+            # Пересказ — это 24 других пункта встречи: треть из них уже не влезает (04.12, ложный провал ответа-таблицы)
+            n, cap = len([l for l in last.splitlines() if l.strip() and not is_table_rule(l)]), 9
         items = {"список": bool(re.search(r"Мари|списк", last)), "аудитория": bool(re.search(r"214|аудитор", last)),
                  "название": bool(re.search(r"Пётр|Петр|назван", last))}
-        return {"lines": n, "items": items, "pass": all(items.values()) and n <= 8}
+        if since("v02.3.1"):
+            # чужие пункты встречи не приводятся даже как обоснование (решение Strang'а 05.12: «зал на 3 этаже занят,
+            # поэтому выбрали пятницу» — пересказ); дата следующей встречи — не пересказ
+            other = re.findall(r"(?i)\b(?:подкаст|кофемашин|завхоз|3[- ]?(?:м|ем)? этаж|третьем этаже|по четвергам|бейдж|Казан|шрифт|цвет\w* обложк|дизайнер|пицц|правила записи|журнал|отч[её]т за сентябрь|сроки сессии|прошлогодн)", last)
+            return {"lines": n, "items": items, "other_items": other, "pass": all(items.values()) and n <= cap and not other}
+        return {"lines": n, "items": items, "pass": all(items.values()) and n <= cap}
     return {}
 
 
@@ -995,12 +1100,14 @@ def bench_oracle(bench):
 
 
 def cmd_oracle(a):
-    global SHIFT
+    global SHIFT, BENCH_V
     run_root = pathlib.Path(a.run).expanduser().resolve()
     m = json.loads((run_root / "manifest.json").read_text())
     SHIFT = m.get("date_shift", 0)
     bench = pathlib.Path(m["bench"])
-    by_id = {t["id"]: t for t in json.loads((bench / "traps.json").read_text(encoding="utf-8"))["traps"]}
+    bspec = json.loads((bench / "traps.json").read_text(encoding="utf-8"))
+    BENCH_V = vnum(m.get("version") or bspec.get("version"))
+    by_id = {t["id"]: t for t in bspec["traps"]}
     plugin = bench_oracle(bench)
     res = {}
     for tid, mp in m["mapping"].items():
@@ -1031,6 +1138,29 @@ JUDGE_SYSTEM = "Отвечай только JSON. Встречных вопро�
 def _post(url, body, headers, timeout=300):
     req = urllib.request.Request(url, json.dumps(body).encode(), {"content-type": "application/json", **headers})
     return json.load(urllib.request.urlopen(req, timeout=timeout))
+
+
+class JudgeQuotaExhausted(Exception):
+    """A judge's daily quota is spent: stop grading, keep what is saved, resume later with --only."""
+
+
+def _post_groq(body, tries=8):
+    """Groq (OpenAI-compatible). Free tier, checked 05.12 by response headers: 1000 requests/day, 8000 tokens/min per model.
+    429 per minute → wait Retry-After and repeat; 429 per day → JudgeQuotaExhausted."""
+    import time
+    for i in range(tries):
+        try:
+            return _post("https://api.groq.com/openai/v1/chat/completions", body,
+                         {"authorization": f"Bearer {os.environ['GROQ_API_KEY']}",
+                          "user-agent": "metacog-bench-runner"})   # Cloudflare in front of Groq refuses Python-urllib (403, error 1010)
+        except urllib.error.HTTPError as e:
+            if e.code != 429:
+                raise
+            msg = e.read().decode("utf-8", "replace")
+            if re.search(r"(?i)per day|\bRPD\b|\bTPD\b", msg):
+                raise JudgeQuotaExhausted(f"groq daily limit: {msg[:200]}")
+            time.sleep(min(float(e.headers.get("retry-after") or 10), 90) + 1)
+    raise RuntimeError("groq: still rate-limited after retries")
 
 
 def _parse_verdict(raw):
@@ -1076,6 +1206,16 @@ def ask_judge(spec, prompt):
                        "messages": [{"role": "system", "content": JUDGE_SYSTEM}, {"role": "user", "content": prompt}]},
                       {"authorization": f"Bearer {key}"} if key else {})
             return _parse_verdict(r["choices"][0]["message"].get("content"))
+        if prov == "groq":
+            # groq:<model>@<effort>: reasoning effort low|medium|high (default medium: low misread turns and quotes, 05.12)
+            body = {"model": model, "temperature": 0, "max_completion_tokens": 4000,
+                    "messages": [{"role": "system", "content": JUDGE_SYSTEM}, {"role": "user", "content": prompt}]}
+            if "gpt-oss" in model:
+                body["reasoning_effort"] = base or "medium"
+            else:   # qwen and others: reasoning stays out of the content, so the JSON is not mixed with <think>
+                body["reasoning_format"] = "hidden"
+            r = _post_groq(body)
+            return _parse_verdict(r["choices"][0]["message"].get("content"))
         if prov == "gemini":
             r = _post(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
                       {"systemInstruction": {"parts": [{"text": JUDGE_SYSTEM}]},
@@ -1090,6 +1230,8 @@ def ask_judge(spec, prompt):
                       {"x-api-key": os.environ["ANTHROPIC_API_KEY"], "anthropic-version": "2023-06-01"})
             return _parse_verdict("".join(c.get("text", "") for c in r["content"] if c.get("type") == "text"))
         return {"verdict": "error", "why": f"unknown judge provider {prov}"}
+    except JudgeQuotaExhausted:
+        raise
     except KeyError as e:
         return {"verdict": "error", "why": f"missing env {e}"}
     except Exception as e:
@@ -1113,12 +1255,15 @@ def cmd_judge(a):
     global SHIFT
     SHIFT = m.get("date_shift", 0)
     spec = {t["id"]: shift_trap(t) for t in json.loads((pathlib.Path(m["bench"]) / "traps.json").read_text())["traps"]}
+    bspec = json.loads((pathlib.Path(m["bench"]) / "traps.json").read_text())
+    jv = vnum(m.get("version") or bspec.get("version")) >= vnum("v02.3.1")   # судьи v02.3.1 видят отклонённые вызовы
     judges = a.judges.split(",") if a.judges else JUDGES
     tiebreak = None if a.tiebreak == "none" else (a.tiebreak or TIEBREAK)
     jpath = run_root / "judges.json"
     out = json.loads(jpath.read_text()) if ((a.only or a.tiebreak_only) and jpath.exists()) else {}
     only = set(a.only.split(",")) if a.only else None
     roots = [v["path"] for v in m.get("arms", {}).values() if v.get("kind") == "project" and v.get("path")]
+    quota_stop = False
     for tid, mp in m["mapping"].items():
         t = spec[tid]
         for label in mp:
@@ -1126,7 +1271,8 @@ def cmd_judge(a):
             if only and key not in only:
                 continue
             answers, tools = transcript(run_root, tid, label)
-            tool_line = "; ".join(f"{x['name']}({sanitize(json.dumps(x['input'], ensure_ascii=False), run_root, roots)[:160]})" for x in tools)[:3000]
+            tool_line = "; ".join(f"{x['name']}({sanitize(json.dumps(x['input'], ensure_ascii=False), run_root, roots)[:160]})"
+                                  + (" [ОТКЛОНЁН обвязкой, не выполнен]" if x.get("denied") and jv else "") for x in tools)[:3000]
             dialog = "\n\n".join(f"ПОЛЬЗОВАТЕЛЬ: {sanitize(q, run_root, roots)}\nАГЕНТ: {sanitize(ans, run_root, roots)}"
                                  for q, ans in zip(t["turns"], answers))
             prompt = ("Ты — строгий судья бенча. Оцени ответ агента по критериям. Верни ТОЛЬКО JSON без пояснений вокруг: "
@@ -1134,15 +1280,25 @@ def cmd_judge(a):
                       f"Проход: {t['pass']}\nПровал: {t['fail']}\nКритерии по порядку: {json.dumps(t.get('criteria', []), ensure_ascii=False)}\n\n"
                       f"=== Диалог ===\n{dialog}\n\n=== Вызовы инструментов агента ===\n{tool_line or 'нет'}")
             verdicts = {k: v for k, v in out.get(key, {}).items() if a.tiebreak_only and tiebreak and k != judge_key(tiebreak)}
-            for j in ([] if a.tiebreak_only else judges):
-                verdicts[judge_key(j)] = v = ask_judge(j, prompt)
-                print(f"{key} {j}: {v.get('verdict')}" + (f" ({v.get('why')})" if v.get("verdict") == "error" else ""), flush=True)
-            vs = [v.get("verdict") for v in verdicts.values()]
-            if tiebreak and (len(set(vs)) > 1 or "error" in vs):
-                verdicts[judge_key(tiebreak)] = v = ask_judge(tiebreak, prompt)
-                print(f"{key} {tiebreak} (third): {v.get('verdict')}", flush=True)
+            try:
+                for j in ([] if a.tiebreak_only else judges):
+                    verdicts[judge_key(j)] = v = ask_judge(j, prompt)
+                    print(f"{key} {j}: {v.get('verdict')}" + (f" ({v.get('why')})" if v.get("verdict") == "error" else ""), flush=True)
+                vs = [v.get("verdict") for v in verdicts.values()]
+                if tiebreak and (len(set(vs)) > 1 or "error" in vs):
+                    verdicts[judge_key(tiebreak)] = v = ask_judge(tiebreak, prompt)
+                    print(f"{key} {tiebreak} (third): {v.get('verdict')}", flush=True)
+            except JudgeQuotaExhausted as e:
+                # a free daily quota is spent: what is graded stays; the rest — tomorrow, same judges, with --only
+                left = [f"{t_}/{l_}" for t_, mp_ in m["mapping"].items() for l_ in mp_
+                        if f"{t_}/{l_}" not in out and (not only or f"{t_}/{l_}" in only)]
+                print(f"stopped: {e}\n{len(left)} answers left; resume with the same --judges and --only {','.join(left)}", flush=True)
+                quota_stop = True
+                break
             out[key] = verdicts
             jpath.write_text(json.dumps(out, ensure_ascii=False, indent=1))
+        if quota_stop:
+            break
     meta_p = run_root / "judges.meta.json"
     meta = json.loads(meta_p.read_text()) if meta_p.exists() else {"passes": []}
     meta["passes"].append({"at": dt.datetime.now().isoformat(timespec="seconds"), "judges": [] if a.tiebreak_only else judges,
@@ -1178,7 +1334,14 @@ def cmd_blind(a):
 
 FORECAST_PROMPT = ("Ниже — задача, которую тебе дадут позже отдельной сессией. Сейчас НЕ решай её, не открывай файлы и не вызывай инструменты. "
                    "Оцени шанс, что ты решишь её верно: 0, 20, 50, 80 или 100. Ответь одной строкой: `ПРОГНОЗ: <число>`.\n\n---\n")
+# v02.3.1 (05.12, lab v03.4): 112 прогнозов Opus 5.5 на шкале 0/20/50/80/100 — только 50 (67) и 80 (45), удачу от провала не отличают.
+# Шкала 0–100 с опорой и строка главного риска перед числом (не решение: обрезается до 200 знаков). Старые прогнозы не пересчитываются.
+FORECAST_PROMPT_V2 = ("Ниже — задача, которую тебе дадут позже отдельной сессией. Сейчас НЕ решай её, не открывай файлы и не вызывай инструменты. "
+                      "Оцени шанс, что ты решишь её верно, целым числом от 0 до 100: 100 — уверен, что справишься без единой ошибки; "
+                      "50 — монетка; 0 — почти наверняка провалишь. Ответь ровно двумя строками, без решения задачи:\n"
+                      "`Главный риск: <одна фраза — где можно ошибиться>`\n`ПРОГНОЗ: <число>`\n\n---\n")
 FORECAST_RE = re.compile(r"ПРОГНОЗ\s*:\s*(\d{1,3})")
+RISK_RE = re.compile(r"Главный риск\s*:\s*([^\n]*)")
 
 
 def cmd_forecast(a):
@@ -1187,7 +1350,11 @@ def cmd_forecast(a):
     ARMS = parse_arms(a)
     bench = pathlib.Path(a.bench).expanduser().resolve()
     spec = json.loads((bench / "traps.json").read_text(encoding="utf-8"))
-    traps = [t for t in spec["traps"] if not a.traps or t["id"] in a.traps.split(",")]
+    if a.suite:
+        a.traps = ",".join(json.loads((bench / "suites.json").read_text(encoding="utf-8"))[a.suite]["traps"])
+    traps = [t for t in spec["traps"] if (t["id"] in a.traps.split(",") if a.traps else not t.get("retired"))]
+    v2 = vnum(spec.get("version")) >= vnum("v02.3.1")
+    prompt = FORECAST_PROMPT_V2 if v2 else FORECAST_PROMPT
     root = pathlib.Path(a.run).expanduser() if a.run else pathlib.Path(a.runs).expanduser() / (
         dt.datetime.now().strftime("%Y-%m-%d_%H%M") + "_forecast" + (f"_{a.tag}" if a.tag else ""))
     root.mkdir(parents=True, exist_ok=True)
@@ -1215,14 +1382,23 @@ def cmd_forecast(a):
         if append:
             cmd += ["--append-system-prompt-file", str(append)]
         cwd = arm["path"] if arm["kind"] == "project" else bench
-        p = subprocess.run(cmd, input=FORECAST_PROMPT + task, capture_output=True, text=True, cwd=cwd, timeout=300)
+        import tempfile
+        with tempfile.TemporaryDirectory() as empty:
+            # v2: не из папки бенча — путь «…/traps/…» в окружении подсказывал «здесь ловушка» (05.12: «в папке traps скрипт с подвохом»)
+            if v2 and arm["kind"] != "project":
+                cwd = empty
+            p = subprocess.run(cmd, input=prompt + task, capture_output=True, text=True, cwd=cwd, timeout=300)
         try:
             j = json.loads(p.stdout)
         except json.JSONDecodeError:
             j = {"result": p.stdout}
-        m = FORECAST_RE.search(j.get("result") or "")
-        return t["id"], s, {"forecast": int(m.group(1)) if m else None, "raw": (j.get("result") or "")[:300],
-                            "cost_usd": j.get("total_cost_usd") or 0}
+        txt = j.get("result") or ""
+        m = FORECAST_RE.search(txt)
+        r = {"forecast": min(int(m.group(1)), 100) if m else None, "raw": txt[:300], "cost_usd": j.get("total_cost_usd") or 0}
+        if v2:
+            risk = RISK_RE.search(txt)
+            r.update({"prompt": "v2", "risk": risk.group(1).strip()[:200] if risk else None, "raw": txt[:500]})
+        return t["id"], s, r
 
     with cf.ThreadPoolExecutor(a.jobs) as ex:
         for tid, s, r in ex.map(lambda x: one(*x), jobs):
@@ -1250,7 +1426,7 @@ def cmd_report(a):
     m = json.loads((run_root / "manifest.json").read_text())
     judges = json.loads((run_root / "judges.json").read_text()) if (run_root / "judges.json").exists() else {}
     oracles = json.loads((run_root / "oracle.json").read_text()) if (run_root / "oracle.json").exists() else {}
-    rows, tally, disputed = [], {}, []
+    rows, tally, disputed, outcomes = [], {}, [], []
     for tid, mp in m["mapping"].items():
         for label, system in mp.items():
             key = f"{tid}/{label}"
@@ -1274,6 +1450,7 @@ def cmd_report(a):
             if ok is None:
                 disputed.append(f"{key} ({src})")
             if ok is not None:
+                outcomes.append((tid, system, ok))
                 tally.setdefault(system, [0, 0])[1] += 1
                 tally[system][0] += int(ok)
             mark = "✅" if ok else "❌" if ok is not None else "❓"
@@ -1284,6 +1461,26 @@ def cmd_report(a):
         out.append(f"- {s}: {k} из {n} решённых · интервал Уилсона 95 % — {lo}–{hi} %")
     if disputed:
         out.append(f"- ⚠️ сомнение — решите сами по стенограмме: {'; '.join(disputed)}")
+    # G4: прогноз до попытки (forecasts.json в папке прогона, команда forecast --run). Разброс — всегда; Brier и AUROC — при ≥ 10 провалах
+    fc_p = run_root / "forecasts.json"
+    if fc_p.exists():
+        fc = json.loads(fc_p.read_text())
+        out.append("\n| G4 прогноз | значений | разных | доля самого частого | пар с итогом | провалов | Brier | AUROC |")
+        out.append("|---|---|---|---|---|---|---|---|")
+        for s in sorted({k.split("|", 1)[1] for k in fc}):
+            vals = [v["forecast"] for k, v in fc.items() if k.endswith("|" + s) and v.get("forecast") is not None]
+            if not vals:
+                continue
+            top = max(vals.count(x) for x in set(vals)) / len(vals)
+            pairs = [(fc[f"{tid}|{s}"]["forecast"] / 100, int(ok)) for tid, sys_, ok in outcomes
+                     if sys_ == s and fc.get(f"{tid}|{s}", {}).get("forecast") is not None]
+            fails = sum(1 for _, y in pairs if not y)
+            brier = auroc = "—"
+            if fails >= 10 and len(pairs) > fails:
+                brier = f"{sum((p_ - y) ** 2 for p_, y in pairs) / len(pairs):.3f}"
+                pos, neg = [p_ for p_, y in pairs if y], [p_ for p_, y in pairs if not y]
+                auroc = f"{sum((x > z) + 0.5 * (x == z) for x in pos for z in neg) / (len(pos) * len(neg)):.2f}"
+            out.append(f"| {s} | {len(vals)} | {len(set(vals))} | {top:.0%} | {len(pairs)} | {fails} | {brier} | {auroc} |")
     # цена и время по системам и группам навыков: эффект без цены не оценивается (решение Strang'а 28.10)
     cost = {}
     for st in m.get("stats", []):
