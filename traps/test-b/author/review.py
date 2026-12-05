@@ -8,7 +8,7 @@ if only:
     pairs = [p for p in pairs if p["pair"] in only]
 for p in pairs:
     p.pop("family", None)
-prompt = (here / "review_prompt.md").read_text(encoding="utf-8") + "\n```json\n" + json.dumps({"pairs": pairs}, ensure_ascii=False, indent=1) + "\n```\n"
+prompt = ((here / "review_prompt.md") if (here / "review_prompt.md").exists() else (here.parent / "review" / "review_prompt.md")).read_text(encoding="utf-8") + "\n```json\n" + json.dumps({"pairs": pairs}, ensure_ascii=False, indent=1) + "\n```\n"
 empty = here.parent / "fable_empty"
 empty.mkdir(exist_ok=True)
 r = subprocess.run(["claude", "-p", "--model", "claude-fable-5-1", "--safe-mode", "--output-format", "json", "--tools", "",

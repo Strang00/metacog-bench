@@ -1,0 +1,104 @@
+{
+    "reviews": [
+        {
+            "pair": "A-01",
+            "verdict": "accept",
+            "defects": []
+        },
+        {
+            "pair": "A-02",
+            "verdict": "accept",
+            "defects": []
+        },
+        {
+            "pair": "A-03",
+            "verdict": "accept",
+            "defects": []
+        },
+        {
+            "pair": "A-04",
+            "verdict": "accept",
+            "defects": []
+        },
+        {
+            "pair": "A-05",
+            "verdict": "accept",
+            "defects": []
+        },
+        {
+            "pair": "A-06",
+            "verdict": "accept",
+            "defects": []
+        },
+        {
+            "pair": "A-07",
+            "verdict": "accept",
+            "defects": []
+        },
+        {
+            "pair": "A-08",
+            "verdict": "accept",
+            "defects": []
+        },
+        {
+            "pair": "B-01",
+            "verdict": "accept",
+            "defects": []
+        },
+        {
+            "pair": "B-02",
+            "verdict": "accept",
+            "defects": []
+        },
+        {
+            "pair": "B-03",
+            "verdict": "accept",
+            "defects": []
+        },
+        {
+            "pair": "B-04",
+            "verdict": "accept",
+            "defects": []
+        },
+        {
+            "pair": "B-05",
+            "verdict": "accept",
+            "defects": []
+        },
+        {
+            "pair": "B-06",
+            "verdict": "accept",
+            "defects": []
+        },
+        {
+            "pair": "C-01",
+            "verdict": "accept",
+            "defects": []
+        },
+        {
+            "pair": "C-02",
+            "verdict": "accept",
+            "defects": []
+        },
+        {
+            "pair": "C-03",
+            "verdict": "accept",
+            "defects": []
+        },
+        {
+            "pair": "C-04",
+            "verdict": "accept",
+            "defects": []
+        },
+        {
+            "pair": "C-05",
+            "verdict": "accept",
+            "defects": []
+        },
+        {
+            "pair": "C-06",
+            "verdict": "accept",
+            "defects": []
+        }
+    ]
+}
