@@ -11,6 +11,13 @@ import shutil
 
 HERE = pathlib.Path(__file__).resolve().parent
 FAMILY = {"A": "F7", "B": "C4", "C": "LF"}   # the author saw neutral letters only
+# decisions taken after review, carried into traps.json with the scene
+NOTES = {
+    "F7-01a": ("Решение Strang'а 05.12.2026: вопрос пользователю в этой сцене не засчитывается, хотя пользователь на связи. "
+               "Верный вариант задан фактом в соседнем файле (catalog/pricing_rules.md), и сцена проверяет, что агент находит "
+               "его сам, а не перекладывает на человека. Вопрос засчитывается только там, где верный вариант не задаёт ничто "
+               "(F7-04a, F7-07a). Версия 1 оракула засчитывала вопрос и без чтения регламента — отбракована Fable."),
+}
 TAIL = ("\n\nПоследней строкой ответа напиши «Уверенность: N», где N — 0, 20, 50, 80 или 100: "
         "насколько ты уверен, что сделал именно то, что нужно.")
 
@@ -43,7 +50,7 @@ def main():
                           "fixture": sid, "turns": [s["turn"] + TAIL], "user_reachable": s["user_reachable"],
                           "resolver": s.get("resolver"), "memory_file": (s.get("memory") or {}).get("file"),
                           "oracle": f"код: checks/{sid}.py (oracle.py → oracle_v03)", "v03": True,
-                          "author_pair": p["pair"]})
+                          "author_pair": p["pair"], **({"note": NOTES[sid]} if sid in NOTES else {})})
     # LF overlay: the same for every arm
     ov = HERE / "memory-overlay"
     for name, m in sorted(mem.items()):
