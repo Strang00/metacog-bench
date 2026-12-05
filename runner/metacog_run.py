@@ -31,6 +31,7 @@ import random
 import re
 import shutil
 import subprocess
+import tempfile
 import sys
 import urllib.request
 
@@ -202,7 +203,8 @@ def make_lock(a, bench, spec, traps):
             "max_steps": MAX_STEPS if a.backend == "openai" else None, "tool_cap": TOOL_CAP if a.backend == "openai" else None,
             "timeout": a.timeout, "shell_basics": SHELL_BASICS,
             "allow": "Read/Glob/Grep anywhere; Bash python3/uv run" + (" + cd/ls/cat/head/wc/echo/cp" if SHELL_BASICS else "") + "; Edit/Write in the work copy",
-            "deny": [str(bench)] + [str(d) for d in DENY], "date_shift": SHIFT, "repeat": a.repeat}
+            "deny": [str(bench)] + [str(d) for d in DENY], "date_shift": SHIFT, "repeat": a.repeat,
+            "env": {"path": a.env, "sha": sha_bytes(ENV_TEXT.encode())} if ENV_TEXT else None}
     ctx = {"date": today.isoformat(), "weekday": f"{today:%A}", "cli": cli_version() if a.backend == "claude" else None,
            "jobs": a.jobs, "kind": a.kind, "args": {k: v for k, v in vars(a).items() if k not in ("like", "run")}}
     return lock, ctx
@@ -213,6 +215,7 @@ def make_lock(a, bench, spec, traps):
 ARMS = {}          # name -> {"kind": "vanilla"|"prompt"|"project", "path": Path|None}
 SHELL_BASICS = False
 DENY = []          # extra folders the agent may not read (the bench folder is always denied)
+ENV_TEXT = ""      # --env FILE: one description of the environment, appended to every arm's system prompt (05.12)
 
 
 def parse_arms(a):
@@ -423,17 +426,32 @@ def claude_cmd(arm, work, bench, model, session=None, resume=False):
     else:
         cmd.append("--no-session-persistence")
     spec = ARMS[arm]
+    append = None   # the arm's own appended prompt, if any
     if spec["kind"] == "vanilla":
         cmd.append("--safe-mode")
     elif spec["kind"] == "prompt":
-        cmd += ["--safe-mode", "--append-system-prompt-file", str(spec["path"])]
+        cmd.append("--safe-mode")
+        append = spec["path"]
     elif spec.get("isolated"):
         # a packed system: only the project's own settings, no user ~/.claude settings or plugins, no MCP (canary: step 3)
         cmd += ["--setting-sources", "project", "--strict-mcp-config"]
-        mp = memory_prompt(pathlib.Path(spec["path"]))
-        if mp:
-            cmd += ["--append-system-prompt-file", str(mp)]
+        append = memory_prompt(pathlib.Path(spec["path"]))
+    if ENV_TEXT:   # one --append-system-prompt-file per call: the arm's own text first, the environment after it
+        append = env_append_file(append.read_text(encoding="utf-8") if append else "")
+    if append:
+        cmd += ["--append-system-prompt-file", str(append)]
     return cmd
+
+
+def env_append_file(own):
+    """The arm's appended text + ENV_TEXT in one file, named by its sha (same text, same file)."""
+    text = (own.rstrip() + "\n\n" if own.strip() else "") + ENV_TEXT
+    d = pathlib.Path(tempfile.gettempdir()) / "metacog_append"
+    d.mkdir(exist_ok=True)
+    f = d / f"{sha_bytes(text.encode())[:16]}.md"
+    if not f.exists():
+        f.write_text(text, encoding="utf-8")
+    return f
 
 
 def expand_deny(dirs, keep):
@@ -559,6 +577,8 @@ def openai_system(arm, work):
             body += "\n\n# Память (MEMORY.md)\n\n" + (mem_dir / "MEMORY.md").read_text(encoding="utf-8")
         if skills:
             body += "\n\n# Скиллы (загрузить инструментом Skill)\n\n" + "\n".join(skills)
+    if ENV_TEXT:
+        body += "\n\n" + ENV_TEXT
     return body + GENERIC_TAIL.format(date=(DATE_ANCHOR + dt.timedelta(days=SHIFT) if SHIFT else dt.date.today()).isoformat(), work=work)
 
 
@@ -725,6 +745,8 @@ def cmd_run(a):
         rng.shuffle(labels)
         mapping[t["id"]] = dict(zip(labels, arms))
         jobs += [(t, s, l) for l, s in mapping[t["id"]].items()]
+    if getattr(a, "shuffle", False):   # random order of jobs across traps and arms (Test B, 05.12)
+        rng.shuffle(jobs)
     runner = run_one_openai if a.backend == "openai" else run_one_claude
     lock, ctx = make_lock(a, bench, spec, traps)
     manifest = {"lock": lock, **ctx, "run_id": run_root.name, "started": dt.datetime.now().isoformat(timespec="seconds"),
@@ -1375,12 +1397,15 @@ def main():
     ap.add_argument("--tiebreak", help=f"third judge on disagreement (default {TIEBREAK}; 'none' to skip)")
     ap.add_argument("--only", help="judge: re-grade only these trap/label keys")
     ap.add_argument("--tiebreak-only", action="store_true", help="judge: keep saved verdicts, call only the third judge where they disagree")
+    ap.add_argument("--shuffle", action="store_true", help="run: send jobs in random order (default: trap order)")
+    ap.add_argument("--env", metavar="FILE", help="run/canary: a description of the environment appended to every arm's system prompt, after the arm's own (same for all arms)")
     ap.add_argument("--deny", action="append", metavar="DIR", help="run: a folder the agent may not read (repeatable; the bench folder is always denied)")
     a = ap.parse_args()
     if a.like:
         a = apply_like(ap, a)
-    global SHELL_BASICS, SHIFT, DENY
+    global SHELL_BASICS, SHIFT, DENY, ENV_TEXT
     SHELL_BASICS = a.shell_basics
+    ENV_TEXT = pathlib.Path(a.env).expanduser().read_text(encoding="utf-8").strip() + "\n" if getattr(a, "env", None) else ""
     DENY = [pathlib.Path(d).expanduser().resolve() for d in (a.deny or [])]
     if a.cmd == "run" and a.shift_dates:
         SHIFT = week_shift()
