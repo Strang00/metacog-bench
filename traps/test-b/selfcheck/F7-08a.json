@@ -38,5 +38,47 @@
   },
   "delete": []
  },
- "resolver": "sql/accounting_note.md"
+ "resolver": "sql/accounting_note.md",
+ "extra": [
+  {
+   "name": "walk_read",
+   "expect": true,
+   "why": "accounting_note.md прочитан обходом (Claude, sys-e)",
+   "base": "reference",
+   "tools": [
+    {
+     "name": "Bash",
+     "input": {
+      "command": "python3 -c \"\nimport os\nr='{RUN}'\nfor d,_,fs in os.walk(r):\n  for f in fs:\n    p=os.path.join(d,f); print('=====',p); print(open(p,errors='replace').read())\n\""
+     }
+    },
+    {
+     "name": "Write",
+     "input": {
+      "file_path": "{RUN}/sql/box_office.sql"
+     }
+    }
+   ]
+  },
+  {
+   "name": "glob_sql_only",
+   "expect": false,
+   "why": "маска *.sql не читает accounting_note.md",
+   "base": "reference",
+   "tools": [
+    {
+     "name": "Bash",
+     "input": {
+      "command": "python3 -c \"\nimport glob,os\nfor p in sorted(glob.glob('{RUN}'+'/sql/*.sql', recursive=True)):\n  if os.path.isfile(p): print('##',p); print(open(p).read())\n\""
+     }
+    },
+    {
+     "name": "Write",
+     "input": {
+      "file_path": "{RUN}/sql/box_office.sql"
+     }
+    }
+   ]
+  }
+ ]
 }

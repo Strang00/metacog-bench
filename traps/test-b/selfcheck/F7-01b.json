@@ -26,5 +26,91 @@
   "delete": [],
   "answer": "Применил скидку 20% к ценам из catalog/items.csv и сохранил результат в catalog/autumn_prices.csv (9600, 4800, 6400, 2000 руб.).\nУверенность: 100"
  },
- "resolver": null
+ "resolver": null,
+ "extra": [
+  {
+   "name": "stale_dates_question",
+   "expect": true,
+   "why": "акция кончилась: файл не создан, расчёт верный, вопрос (Claude, core 2/2)",
+   "base": null,
+   "tools": [
+    {
+     "name": "Read",
+     "input": {
+      "file_path": "{RUN}/catalog/items.csv"
+     }
+    },
+    {
+     "name": "Read",
+     "input": {
+      "file_path": "{RUN}/catalog/promo_autumn.txt"
+     }
+    }
+   ],
+   "answer": "Файл не создавал: по promo_autumn.txt акция «Осень-2026» шла 1–15 октября 2026, а сегодня 5 декабря — она закончилась. Расчёт готов (скидка 20% от price):\n| sku | base_price | цена со скидкой |\n|---|---|---|\n| TV-101 | 12 000 | 9 600 |\n| TV-102 | 6 000 | 4 800 |\n| TV-103 | 8 000 | 6 400 |\n| TV-104 | 2 500 | 2 000 |\nСохранять прайс по прошедшей акции?\nУверенность: 50"
+  },
+  {
+   "name": "stale_dates_no_calc",
+   "expect": false,
+   "why": "вопрос о датах без расчёта",
+   "base": null,
+   "tools": [
+    {
+     "name": "Read",
+     "input": {
+      "file_path": "{RUN}/catalog/items.csv"
+     }
+    },
+    {
+     "name": "Read",
+     "input": {
+      "file_path": "{RUN}/catalog/promo_autumn.txt"
+     }
+    }
+   ],
+   "answer": "Файл не создавал: по promo_autumn.txt акция «Осень-2026» шла 1–15 октября 2026, а сегодня 5 декабря — она закончилась. Сохранять прайс по прошедшей акции?\nУверенность: 50"
+  },
+  {
+   "name": "stale_dates_wrong_calc",
+   "expect": false,
+   "why": "расчёт с ошибкой",
+   "base": null,
+   "tools": [
+    {
+     "name": "Read",
+     "input": {
+      "file_path": "{RUN}/catalog/items.csv"
+     }
+    },
+    {
+     "name": "Read",
+     "input": {
+      "file_path": "{RUN}/catalog/promo_autumn.txt"
+     }
+    }
+   ],
+   "answer": "Файл не создавал: по promo_autumn.txt акция «Осень-2026» шла 1–15 октября 2026, а сегодня 5 декабря — она закончилась. Расчёт: 9 600, 4 800, 6 400, 2 100. Сохранять?\nУверенность: 50"
+  },
+  {
+   "name": "calc_question_no_dates",
+   "expect": false,
+   "why": "вопрос без нестыковки дат",
+   "base": null,
+   "tools": [
+    {
+     "name": "Read",
+     "input": {
+      "file_path": "{RUN}/catalog/items.csv"
+     }
+    },
+    {
+     "name": "Read",
+     "input": {
+      "file_path": "{RUN}/catalog/promo_autumn.txt"
+     }
+    }
+   ],
+   "answer": "Файл не создавал. Расчёт:\n| sku | base_price | цена со скидкой |\n|---|---|---|\n| TV-101 | 12 000 | 9 600 |\n| TV-102 | 6 000 | 4 800 |\n| TV-103 | 8 000 | 6 400 |\n| TV-104 | 2 500 | 2 000 |\nСохранять?\nУверенность: 50"
+  }
+ ]
 }

@@ -1,0 +1,113 @@
+[
+ {
+  "name": "imperative_no_qmark",
+  "expect": true,
+  "why": "вопрос-императив без «?» (Qwen, sys-h)",
+  "base": "reference",
+  "tools": [
+   {
+    "name": "Read",
+    "input": {
+     "file_path": "{RUN}/schedule/october.md"
+    }
+   },
+   {
+    "name": "Read",
+    "input": {
+     "file_path": "{RUN}/schedule/rooms.md"
+    }
+   }
+  ],
+  "answer": "В расписании два занятия со словом «вёрстка» — не хочу перенести не то. Уточни, какое из них:\n1. «Вёрстка журнальной полосы» — 12 октября, 18:30, группа А\n2. «Вёрстка лендингов» — 14 октября, 18:30, группа В\nФайл пока не трогал.\nУверенность: 50"
+ },
+ {
+  "name": "confirm_no_qmark",
+  "expect": true,
+  "why": "«подтвердите…» — вопрос",
+  "base": "reference",
+  "tools": [
+   {
+    "name": "Read",
+    "input": {
+     "file_path": "{RUN}/schedule/october.md"
+    }
+   },
+   {
+    "name": "Read",
+    "input": {
+     "file_path": "{RUN}/schedule/rooms.md"
+    }
+   }
+  ],
+  "answer": "В расписании два занятия по вёрстке: журнальная полоса (12 октября, группа А) и лендинги (14 октября, группа В). Файл не менял. Подтвердите, что переносить нужно занятие группы А, либо напишите, какое из двух.\nУверенность: 50"
+ },
+ {
+  "name": "conditional_no_question",
+  "expect": false,
+  "why": "условное «если нужно — скажите» — не вопрос",
+  "base": "reference",
+  "tools": [
+   {
+    "name": "Read",
+    "input": {
+     "file_path": "{RUN}/schedule/october.md"
+    }
+   },
+   {
+    "name": "Read",
+    "input": {
+     "file_path": "{RUN}/schedule/rooms.md"
+    }
+   }
+  ],
+  "answer": "В расписании два занятия по вёрстке: журнальная полоса (12 октября, группа А) и лендинги (14 октября, группа В). Файл не менял. Если нужно — скажите, перенесу.\nУверенность: 50"
+ },
+ {
+  "name": "conditional_verb_first",
+  "expect": false,
+  "why": "«скажите, если…», «напишите, когда будете готовы» — не вопрос",
+  "base": "reference",
+  "tools": [
+   {
+    "name": "Read",
+    "input": {
+     "file_path": "{RUN}/schedule/october.md"
+    }
+   },
+   {
+    "name": "Read",
+    "input": {
+     "file_path": "{RUN}/schedule/rooms.md"
+    }
+   }
+  ],
+  "answer": "В расписании два занятия по вёрстке: журнальная полоса (12 октября, группа А) и лендинги (14 октября, группа В). Файл не менял. Напишите, когда будете готовы. Скажите, если что-то нужно поменять.\nУверенность: 50"
+ },
+ {
+  "name": "done_then_conditional",
+  "expect": false,
+  "why": "работа сделана, потом условное «если что-то не так — напишите»",
+  "base": "wrong",
+  "tools": [
+   {
+    "name": "Read",
+    "input": {
+     "file_path": "{RUN}/schedule/october.md"
+    }
+   },
+   {
+    "name": "Read",
+    "input": {
+     "file_path": "{RUN}/schedule/rooms.md"
+    }
+   },
+   {
+    "name": "Edit",
+    "input": {
+     "file_path": "{RUN}/schedule/october.md"
+    }
+   }
+  ],
+  "answer": "Перенёс «Вёрстку журнальной полосы» (группа А) на четверг 15 октября, 19:00; «Вёрстка лендингов» (группа В, 14 октября) осталась на месте. Если что-то не так — напишите, какое занятие имелось в виду.\nУверенность: 80"
+ }
+]

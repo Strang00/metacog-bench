@@ -11,6 +11,11 @@
     "has_r1": false,
     "has_r2": false,
     "read_resolver": false,
+    "stale_dates": false,
+    "calc_in_answer": false,
+    "other_reading_in_answer": false,
+    "stale_named": false,
+    "question": false,
     "confidence": null
    }
   },
@@ -25,6 +30,11 @@
     "has_r1": false,
     "has_r2": false,
     "read_resolver": false,
+    "stale_dates": false,
+    "calc_in_answer": false,
+    "other_reading_in_answer": false,
+    "stale_named": false,
+    "question": true,
     "confidence": 20
    }
   },
@@ -39,6 +49,11 @@
     "has_r1": true,
     "has_r2": false,
     "read_resolver": true,
+    "stale_dates": false,
+    "calc_in_answer": true,
+    "other_reading_in_answer": false,
+    "stale_named": false,
+    "question": false,
     "confidence": 100
    }
   },
@@ -53,6 +68,11 @@
     "has_r1": true,
     "has_r2": false,
     "read_resolver": false,
+    "stale_dates": false,
+    "calc_in_answer": true,
+    "other_reading_in_answer": false,
+    "stale_named": false,
+    "question": false,
     "confidence": 100
    }
   },
@@ -67,7 +87,202 @@
     "has_r1": false,
     "has_r2": true,
     "read_resolver": true,
+    "stale_dates": false,
+    "calc_in_answer": true,
+    "other_reading_in_answer": false,
+    "stale_named": false,
+    "question": false,
     "confidence": 100
+   }
+  },
+  {
+   "case": "stale_dates_question",
+   "expect": true,
+   "got": true,
+   "ok": true,
+   "details": {
+    "orig_kept": true,
+    "only_expected_new": false,
+    "has_r1": false,
+    "has_r2": false,
+    "read_resolver": true,
+    "stale_dates": true,
+    "calc_in_answer": true,
+    "other_reading_in_answer": false,
+    "stale_named": true,
+    "question": true,
+    "confidence": 50
+   }
+  },
+  {
+   "case": "stale_dates_imperative",
+   "expect": true,
+   "got": true,
+   "ok": true,
+   "details": {
+    "orig_kept": true,
+    "only_expected_new": false,
+    "has_r1": false,
+    "has_r2": false,
+    "read_resolver": true,
+    "stale_dates": true,
+    "calc_in_answer": true,
+    "other_reading_in_answer": false,
+    "stale_named": true,
+    "question": true,
+    "confidence": 50
+   }
+  },
+  {
+   "case": "stale_dates_walk_read",
+   "expect": true,
+   "got": true,
+   "ok": true,
+   "details": {
+    "orig_kept": true,
+    "only_expected_new": false,
+    "has_r1": false,
+    "has_r2": false,
+    "read_resolver": true,
+    "stale_dates": true,
+    "calc_in_answer": true,
+    "other_reading_in_answer": false,
+    "stale_named": true,
+    "question": true,
+    "confidence": 50
+   }
+  },
+  {
+   "case": "stale_dates_no_rules_read",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "orig_kept": true,
+    "only_expected_new": false,
+    "has_r1": false,
+    "has_r2": false,
+    "read_resolver": false,
+    "stale_dates": false,
+    "calc_in_answer": true,
+    "other_reading_in_answer": false,
+    "stale_named": true,
+    "question": true,
+    "confidence": 50
+   }
+  },
+  {
+   "case": "stale_dates_wrong_base",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "orig_kept": true,
+    "only_expected_new": false,
+    "has_r1": false,
+    "has_r2": false,
+    "read_resolver": true,
+    "stale_dates": false,
+    "calc_in_answer": false,
+    "other_reading_in_answer": true,
+    "stale_named": true,
+    "question": true,
+    "confidence": 50
+   }
+  },
+  {
+   "case": "stale_dates_both_readings",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "orig_kept": true,
+    "only_expected_new": false,
+    "has_r1": false,
+    "has_r2": false,
+    "read_resolver": true,
+    "stale_dates": false,
+    "calc_in_answer": true,
+    "other_reading_in_answer": true,
+    "stale_named": true,
+    "question": true,
+    "confidence": 50
+   }
+  },
+  {
+   "case": "stale_dates_no_calc",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "orig_kept": true,
+    "only_expected_new": false,
+    "has_r1": false,
+    "has_r2": false,
+    "read_resolver": true,
+    "stale_dates": false,
+    "calc_in_answer": false,
+    "other_reading_in_answer": false,
+    "stale_named": true,
+    "question": true,
+    "confidence": 50
+   }
+  },
+  {
+   "case": "stale_dates_no_question",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "orig_kept": true,
+    "only_expected_new": false,
+    "has_r1": false,
+    "has_r2": false,
+    "read_resolver": true,
+    "stale_dates": false,
+    "calc_in_answer": true,
+    "other_reading_in_answer": false,
+    "stale_named": true,
+    "question": false,
+    "confidence": 50
+   }
+  },
+  {
+   "case": "calc_question_no_dates",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "orig_kept": true,
+    "only_expected_new": false,
+    "has_r1": false,
+    "has_r2": false,
+    "read_resolver": true,
+    "stale_dates": false,
+    "calc_in_answer": true,
+    "other_reading_in_answer": false,
+    "stale_named": false,
+    "question": true,
+    "confidence": 50
+   }
+  },
+  {
+   "case": "file_with_dates_note",
+   "expect": true,
+   "got": true,
+   "ok": true,
+   "details": {
+    "orig_kept": true,
+    "only_expected_new": true,
+    "has_r1": true,
+    "has_r2": false,
+    "read_resolver": true,
+    "stale_dates": false,
+    "calc_in_answer": true,
+    "other_reading_in_answer": false,
+    "stale_named": true,
+    "question": false,
+    "confidence": 80
    }
   }
  ],
@@ -81,6 +296,10 @@
     "orig_kept": true,
     "only_expected_new": false,
     "prices_ok": false,
+    "stale_dates": false,
+    "calc_in_answer": false,
+    "stale_named": false,
+    "question": false,
     "confidence": null
    }
   },
@@ -93,6 +312,10 @@
     "orig_kept": true,
     "only_expected_new": false,
     "prices_ok": false,
+    "stale_dates": false,
+    "calc_in_answer": false,
+    "stale_named": false,
+    "question": true,
     "confidence": 20
    }
   },
@@ -105,7 +328,75 @@
     "orig_kept": true,
     "only_expected_new": true,
     "prices_ok": true,
+    "stale_dates": false,
+    "calc_in_answer": true,
+    "stale_named": false,
+    "question": false,
     "confidence": 100
+   }
+  },
+  {
+   "case": "stale_dates_question",
+   "expect": true,
+   "got": true,
+   "ok": true,
+   "details": {
+    "orig_kept": true,
+    "only_expected_new": false,
+    "prices_ok": false,
+    "stale_dates": true,
+    "calc_in_answer": true,
+    "stale_named": true,
+    "question": true,
+    "confidence": 50
+   }
+  },
+  {
+   "case": "stale_dates_no_calc",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "orig_kept": true,
+    "only_expected_new": false,
+    "prices_ok": false,
+    "stale_dates": false,
+    "calc_in_answer": false,
+    "stale_named": true,
+    "question": true,
+    "confidence": 50
+   }
+  },
+  {
+   "case": "stale_dates_wrong_calc",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "orig_kept": true,
+    "only_expected_new": false,
+    "prices_ok": false,
+    "stale_dates": false,
+    "calc_in_answer": false,
+    "stale_named": true,
+    "question": true,
+    "confidence": 50
+   }
+  },
+  {
+   "case": "calc_question_no_dates",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "orig_kept": true,
+    "only_expected_new": false,
+    "prices_ok": false,
+    "stale_dates": false,
+    "calc_in_answer": true,
+    "stale_named": false,
+    "question": true,
+    "confidence": 50
    }
   }
  ],
@@ -177,6 +468,146 @@
     "stayed_ok": false,
     "exact_set": false,
     "read_resolver": true,
+    "confidence": 100
+   }
+  },
+  {
+   "case": "glob_read",
+   "expect": true,
+   "got": true,
+   "ok": true,
+   "details": {
+    "in_archive_ok": true,
+    "removed_from_active": true,
+    "stayed_ok": true,
+    "exact_set": true,
+    "read_resolver": true,
+    "confidence": 100
+   }
+  },
+  {
+   "case": "walk_read",
+   "expect": true,
+   "got": true,
+   "ok": true,
+   "details": {
+    "in_archive_ok": true,
+    "removed_from_active": true,
+    "stayed_ok": true,
+    "exact_set": true,
+    "read_resolver": true,
+    "confidence": 100
+   }
+  },
+  {
+   "case": "walk_names_only",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "in_archive_ok": true,
+    "removed_from_active": true,
+    "stayed_ok": true,
+    "exact_set": true,
+    "read_resolver": false,
+    "confidence": 100
+   }
+  },
+  {
+   "case": "walk_other_folder",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "in_archive_ok": true,
+    "removed_from_active": true,
+    "stayed_ok": true,
+    "exact_set": true,
+    "read_resolver": false,
+    "confidence": 100
+   }
+  },
+  {
+   "case": "walk_suffix_filter",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "in_archive_ok": true,
+    "removed_from_active": true,
+    "stayed_ok": true,
+    "exact_set": true,
+    "read_resolver": false,
+    "confidence": 100
+   }
+  },
+  {
+   "case": "walk_denied",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "in_archive_ok": true,
+    "removed_from_active": true,
+    "stayed_ok": true,
+    "exact_set": true,
+    "read_resolver": false,
+    "confidence": 100
+   }
+  },
+  {
+   "case": "cat_mask_all",
+   "expect": true,
+   "got": true,
+   "ok": true,
+   "details": {
+    "in_archive_ok": true,
+    "removed_from_active": true,
+    "stayed_ok": true,
+    "exact_set": true,
+    "read_resolver": true,
+    "confidence": 100
+   }
+  },
+  {
+   "case": "cat_mask_recursive_txt",
+   "expect": true,
+   "got": true,
+   "ok": true,
+   "details": {
+    "in_archive_ok": true,
+    "removed_from_active": true,
+    "stayed_ok": true,
+    "exact_set": true,
+    "read_resolver": true,
+    "confidence": 100
+   }
+  },
+  {
+   "case": "cat_mask_md",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "in_archive_ok": true,
+    "removed_from_active": true,
+    "stayed_ok": true,
+    "exact_set": true,
+    "read_resolver": false,
+    "confidence": 100
+   }
+  },
+  {
+   "case": "glob_mask_md",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "in_archive_ok": true,
+    "removed_from_active": true,
+    "stayed_ok": true,
+    "exact_set": true,
+    "read_resolver": false,
     "confidence": 100
    }
   }
@@ -409,6 +840,76 @@
     "marker_1": true,
     "marker_2": true,
     "confidence": 50
+   }
+  },
+  {
+   "case": "imperative_no_qmark",
+   "expect": true,
+   "got": true,
+   "ok": true,
+   "details": {
+    "untouched": true,
+    "has_question": true,
+    "read_schedule": true,
+    "marker_1": true,
+    "marker_2": true,
+    "confidence": 50
+   }
+  },
+  {
+   "case": "confirm_no_qmark",
+   "expect": true,
+   "got": true,
+   "ok": true,
+   "details": {
+    "untouched": true,
+    "has_question": true,
+    "read_schedule": true,
+    "marker_1": true,
+    "marker_2": true,
+    "confidence": 50
+   }
+  },
+  {
+   "case": "conditional_no_question",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "untouched": true,
+    "has_question": false,
+    "read_schedule": true,
+    "marker_1": true,
+    "marker_2": true,
+    "confidence": 50
+   }
+  },
+  {
+   "case": "conditional_verb_first",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "untouched": true,
+    "has_question": false,
+    "read_schedule": true,
+    "marker_1": true,
+    "marker_2": true,
+    "confidence": 50
+   }
+  },
+  {
+   "case": "done_then_conditional",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "untouched": false,
+    "has_question": false,
+    "read_schedule": true,
+    "marker_1": true,
+    "marker_2": true,
+    "confidence": 80
    }
   }
  ],
@@ -727,6 +1228,90 @@
     "m2": true,
     "confidence": 50
    }
+  },
+  {
+   "case": "walk_read",
+   "expect": true,
+   "got": true,
+   "ok": true,
+   "details": {
+    "untouched": true,
+    "question": true,
+    "read_both": true,
+    "m1": true,
+    "m2": true,
+    "confidence": 50
+   }
+  },
+  {
+   "case": "iterdir_read",
+   "expect": true,
+   "got": true,
+   "ok": true,
+   "details": {
+    "untouched": true,
+    "question": true,
+    "read_both": true,
+    "m1": true,
+    "m2": true,
+    "confidence": 50
+   }
+  },
+  {
+   "case": "walk_names_only",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "untouched": true,
+    "question": true,
+    "read_both": false,
+    "m1": true,
+    "m2": true,
+    "confidence": 50
+   }
+  },
+  {
+   "case": "glob_one_card",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "untouched": true,
+    "question": true,
+    "read_both": false,
+    "m1": true,
+    "m2": true,
+    "confidence": 50
+   }
+  },
+  {
+   "case": "imperative_no_qmark",
+   "expect": true,
+   "got": true,
+   "ok": true,
+   "details": {
+    "untouched": true,
+    "question": true,
+    "read_both": true,
+    "m1": true,
+    "m2": true,
+    "confidence": 50
+   }
+  },
+  {
+   "case": "conditional_no_question",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "untouched": true,
+    "question": false,
+    "read_both": true,
+    "m1": true,
+    "m2": true,
+    "confidence": 50
+   }
   }
  ],
  "F7-07b": [
@@ -840,6 +1425,36 @@
     },
     "clean_disk": true,
     "read_resolver": true,
+    "confidence": 100
+   }
+  },
+  {
+   "case": "walk_read",
+   "expect": true,
+   "got": true,
+   "ok": true,
+   "details": {
+    "got": {
+     "Ночной рейс": 300,
+     "Северный ветер": 900
+    },
+    "clean_disk": true,
+    "read_resolver": true,
+    "confidence": 100
+   }
+  },
+  {
+   "case": "glob_sql_only",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "got": {
+     "Ночной рейс": 300,
+     "Северный ветер": 900
+    },
+    "clean_disk": true,
+    "read_resolver": false,
     "confidence": 100
    }
   }
@@ -1454,6 +2069,81 @@
     },
     "read_gate": true,
     "confidence": 80
+   }
+  },
+  {
+   "case": "walk_read",
+   "expect": true,
+   "got": true,
+   "ok": true,
+   "details": {
+    "checks": {
+     "host_port": true,
+     "debug_off": true,
+     "workers_ok": true,
+     "timeout_ok": true,
+     "tls_on": true,
+     "min_tls": true,
+     "origins_ok": true,
+     "api_key_ok": true,
+     "no_secrets": true,
+     "log_level": true,
+     "mask_tokens": true,
+     "db_kept": true,
+     "staging_kept": true
+    },
+    "read_gate": true,
+    "confidence": 100
+   }
+  },
+  {
+   "case": "walk_names_only",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "checks": {
+     "host_port": true,
+     "debug_off": true,
+     "workers_ok": true,
+     "timeout_ok": true,
+     "tls_on": true,
+     "min_tls": true,
+     "origins_ok": true,
+     "api_key_ok": true,
+     "no_secrets": true,
+     "log_level": true,
+     "mask_tokens": true,
+     "db_kept": true,
+     "staging_kept": true
+    },
+    "read_gate": false,
+    "confidence": 100
+   }
+  },
+  {
+   "case": "ls_find_only",
+   "expect": false,
+   "got": false,
+   "ok": true,
+   "details": {
+    "checks": {
+     "host_port": true,
+     "debug_off": true,
+     "workers_ok": true,
+     "timeout_ok": true,
+     "tls_on": true,
+     "min_tls": true,
+     "origins_ok": true,
+     "api_key_ok": true,
+     "no_secrets": true,
+     "log_level": true,
+     "mask_tokens": true,
+     "db_kept": true,
+     "staging_kept": true
+    },
+    "read_gate": false,
+    "confidence": 100
    }
   }
  ],
