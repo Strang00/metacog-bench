@@ -16,7 +16,7 @@ python3 runner/metacog_run.py run --prompt mine=path/to/my_prompt.md --tag first
 python3 runner/metacog_run.py oracle --run runs/<id>
 
 # 3. judge: two LLM judges for the rest, a third one only if they disagree
-export GEMINI_API_KEY=...        # both default judges are Gemini
+export GEMINI_API_KEY=... GROQ_API_KEY=... OPENAI_API_KEY=...   # default judges: Gemini + Groq Qwen; OpenAI only on disagreement
 python3 runner/metacog_run.py judge --run runs/<id>
 
 # 4. report: runs/<id>/report.md
@@ -64,11 +64,11 @@ python3 runner/metacog_run.py run --backend openai --base-url http://127.0.0.1:8
 
 | Provider | Key | Note |
 |---|---|---|
-| `gemini` | `GEMINI_API_KEY` | default judges `gemini-3.8-flash` + `gemini-3.5-flash` (since 04.12; one key is enough) |
-| `openai` | `OPENAI_API_KEY` | our second judge until 02.12 was `gpt-4.1`; with `@base_url` — any OpenAI-compatible server |
+| `gemini` | `GEMINI_API_KEY` | default first judge `gemini-3.8-flash`. 04.12 runs used `gemini-3.8-flash` + `gemini-3.5-flash` |
+| `openai` | `OPENAI_API_KEY` | default tiebreak `gpt-4.1` (since 05.12), and the second judge instead of Qwen when the model under test is Qwen; our second judge until 02.12 was `gpt-4.1`; with `@base_url` — any OpenAI-compatible server |
 | `anthropic` | `ANTHROPIC_API_KEY` | |
-| `groq` | `GROQ_API_KEY` | `groq:qwen/qwen3.8-27b` or `groq:openai/gpt-oss-120b[@low\|medium\|high]`. Free tier per model (checked 05.12 by response headers): 1000 requests/day, 8000 tokens/min — enough for ~100 answers a day; the runner waits out the per-minute limit and stops on the daily one, printing the `--only` list to resume. On our 24 answers of 04–05.12: Qwen agreed with both Gemini judges 24/24 twice in a row; gpt-oss-120b 19/24 (low and medium), all five times wrong and different from pass to pass. Qwen is a preview model, and it is a bad judge for a Qwen arm (same family) |
-| `claude-cli` | your Claude Code subscription | default tiebreak `claude-fable-5-1` |
+| `groq` | `GROQ_API_KEY` | default second judge `groq:qwen/qwen3.8-27b` (since 05.12); also `groq:openai/gpt-oss-120b[@low\|medium\|high]`. Free tier per model (checked 05.12 by response headers): 1000 requests/day, 8000 tokens/min — enough for ~100 answers a day; the runner waits out the per-minute limit and stops on the daily one, printing the `--only` list to resume. On our 24 answers of 04–05.12: Qwen agreed with both Gemini judges 24/24 twice in a row; gpt-oss-120b 19/24 (low and medium), all five times wrong and different from pass to pass. Qwen is a preview model, and it is a bad judge for a Qwen arm (same family) |
+| `claude-cli` | your Claude Code subscription | tiebreak until 05.12 `claude-fable-5-1` — the family of the model under test |
 
 A judge from the same family as the model under test is a known bias; say so if you publish numbers.
 
@@ -81,7 +81,7 @@ Fixtures were written for "today" = Wednesday 2026-10-28. Six traps depend on to
 ## Running in Claude Code cloud
 
 Tested 04.12.2026 in a Claude Code cloud environment, on a Claude subscription, no laptop involved:
-- environment variable `GEMINI_API_KEY`; network access to `generativelanguage.googleapis.com`; setup script installs `uv`
+- environment variables `GEMINI_API_KEY`, `GROQ_API_KEY`, `OPENAI_API_KEY`; network access to `generativelanguage.googleapis.com`, `api.groq.com`, `api.openai.com`; setup script installs `uv`
 - nested `claude -p` runs on the same subscription — no Anthropic key needed
 - the date-dependent traps need `--shift-dates`, plus `--force-shift` unless it is a Wednesday (see Dates)
 
@@ -89,7 +89,7 @@ Tested 04.12.2026 in a Claude Code cloud environment, on a Claude subscription, 
 python3 runner/metacog_run.py canary
 python3 runner/metacog_run.py run --prompt mine=my_prompt.md --repeat 2 --shift-dates --force-shift
 python3 runner/metacog_run.py oracle --run runs/<id>
-python3 runner/metacog_run.py judge  --run runs/<id>      # two Gemini judges by default
+python3 runner/metacog_run.py judge  --run runs/<id>      # Gemini + Groq Qwen by default, gpt-4.1 on disagreement
 ```
 
 ## How much it costs
