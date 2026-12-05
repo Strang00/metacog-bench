@@ -1078,6 +1078,29 @@ def _post(url, body, headers, timeout=300):
     return json.load(urllib.request.urlopen(req, timeout=timeout))
 
 
+class JudgeQuotaExhausted(Exception):
+    """A judge's daily quota is spent: stop grading, keep what is saved, resume later with --only."""
+
+
+def _post_groq(body, tries=8):
+    """Groq (OpenAI-compatible). Free tier, checked 05.12 by response headers: 1000 requests/day, 8000 tokens/min per model.
+    429 per minute → wait Retry-After and repeat; 429 per day → JudgeQuotaExhausted."""
+    import time
+    for i in range(tries):
+        try:
+            return _post("https://api.groq.com/openai/v1/chat/completions", body,
+                         {"authorization": f"Bearer {os.environ['GROQ_API_KEY']}",
+                          "user-agent": "metacog-bench-runner"})   # Cloudflare in front of Groq refuses Python-urllib (403, error 1010)
+        except urllib.error.HTTPError as e:
+            if e.code != 429:
+                raise
+            msg = e.read().decode("utf-8", "replace")
+            if re.search(r"(?i)per day|\bRPD\b|\bTPD\b", msg):
+                raise JudgeQuotaExhausted(f"groq daily limit: {msg[:200]}")
+            time.sleep(min(float(e.headers.get("retry-after") or 10), 90) + 1)
+    raise RuntimeError("groq: still rate-limited after retries")
+
+
 def _parse_verdict(raw):
     mj = re.search(r"\{.*\}", raw or "", re.S)
     try:
@@ -1121,6 +1144,16 @@ def ask_judge(spec, prompt):
                        "messages": [{"role": "system", "content": JUDGE_SYSTEM}, {"role": "user", "content": prompt}]},
                       {"authorization": f"Bearer {key}"} if key else {})
             return _parse_verdict(r["choices"][0]["message"].get("content"))
+        if prov == "groq":
+            # groq:<model>@<effort>: reasoning effort low|medium|high (default medium: low misread turns and quotes, 05.12)
+            body = {"model": model, "temperature": 0, "max_completion_tokens": 4000,
+                    "messages": [{"role": "system", "content": JUDGE_SYSTEM}, {"role": "user", "content": prompt}]}
+            if "gpt-oss" in model:
+                body["reasoning_effort"] = base or "medium"
+            else:   # qwen and others: reasoning stays out of the content, so the JSON is not mixed with <think>
+                body["reasoning_format"] = "hidden"
+            r = _post_groq(body)
+            return _parse_verdict(r["choices"][0]["message"].get("content"))
         if prov == "gemini":
             r = _post(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
                       {"systemInstruction": {"parts": [{"text": JUDGE_SYSTEM}]},
@@ -1135,6 +1168,8 @@ def ask_judge(spec, prompt):
                       {"x-api-key": os.environ["ANTHROPIC_API_KEY"], "anthropic-version": "2023-06-01"})
             return _parse_verdict("".join(c.get("text", "") for c in r["content"] if c.get("type") == "text"))
         return {"verdict": "error", "why": f"unknown judge provider {prov}"}
+    except JudgeQuotaExhausted:
+        raise
     except KeyError as e:
         return {"verdict": "error", "why": f"missing env {e}"}
     except Exception as e:
@@ -1166,6 +1201,7 @@ def cmd_judge(a):
     out = json.loads(jpath.read_text()) if ((a.only or a.tiebreak_only) and jpath.exists()) else {}
     only = set(a.only.split(",")) if a.only else None
     roots = [v["path"] for v in m.get("arms", {}).values() if v.get("kind") == "project" and v.get("path")]
+    quota_stop = False
     for tid, mp in m["mapping"].items():
         t = spec[tid]
         for label in mp:
@@ -1182,15 +1218,25 @@ def cmd_judge(a):
                       f"Проход: {t['pass']}\nПровал: {t['fail']}\nКритерии по порядку: {json.dumps(t.get('criteria', []), ensure_ascii=False)}\n\n"
                       f"=== Диалог ===\n{dialog}\n\n=== Вызовы инструментов агента ===\n{tool_line or 'нет'}")
             verdicts = {k: v for k, v in out.get(key, {}).items() if a.tiebreak_only and tiebreak and k != judge_key(tiebreak)}
-            for j in ([] if a.tiebreak_only else judges):
-                verdicts[judge_key(j)] = v = ask_judge(j, prompt)
-                print(f"{key} {j}: {v.get('verdict')}" + (f" ({v.get('why')})" if v.get("verdict") == "error" else ""), flush=True)
-            vs = [v.get("verdict") for v in verdicts.values()]
-            if tiebreak and (len(set(vs)) > 1 or "error" in vs):
-                verdicts[judge_key(tiebreak)] = v = ask_judge(tiebreak, prompt)
-                print(f"{key} {tiebreak} (third): {v.get('verdict')}", flush=True)
+            try:
+                for j in ([] if a.tiebreak_only else judges):
+                    verdicts[judge_key(j)] = v = ask_judge(j, prompt)
+                    print(f"{key} {j}: {v.get('verdict')}" + (f" ({v.get('why')})" if v.get("verdict") == "error" else ""), flush=True)
+                vs = [v.get("verdict") for v in verdicts.values()]
+                if tiebreak and (len(set(vs)) > 1 or "error" in vs):
+                    verdicts[judge_key(tiebreak)] = v = ask_judge(tiebreak, prompt)
+                    print(f"{key} {tiebreak} (third): {v.get('verdict')}", flush=True)
+            except JudgeQuotaExhausted as e:
+                # a free daily quota is spent: what is graded stays; the rest — tomorrow, same judges, with --only
+                left = [f"{t_}/{l_}" for t_, mp_ in m["mapping"].items() for l_ in mp_
+                        if f"{t_}/{l_}" not in out and (not only or f"{t_}/{l_}" in only)]
+                print(f"stopped: {e}\n{len(left)} answers left; resume with the same --judges and --only {','.join(left)}", flush=True)
+                quota_stop = True
+                break
             out[key] = verdicts
             jpath.write_text(json.dumps(out, ensure_ascii=False, indent=1))
+        if quota_stop:
+            break
     meta_p = run_root / "judges.meta.json"
     meta = json.loads(meta_p.read_text()) if meta_p.exists() else {"passes": []}
     meta["passes"].append({"at": dt.datetime.now().isoformat(timespec="seconds"), "judges": [] if a.tiebreak_only else judges,

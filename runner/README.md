@@ -67,6 +67,7 @@ python3 runner/metacog_run.py run --backend openai --base-url http://127.0.0.1:8
 | `gemini` | `GEMINI_API_KEY` | default judges `gemini-3.8-flash` + `gemini-3.5-flash` (since 04.12; one key is enough) |
 | `openai` | `OPENAI_API_KEY` | our second judge until 02.12 was `gpt-4.1`; with `@base_url` — any OpenAI-compatible server |
 | `anthropic` | `ANTHROPIC_API_KEY` | |
+| `groq` | `GROQ_API_KEY` | `groq:qwen/qwen3.8-27b` or `groq:openai/gpt-oss-120b[@low\|medium\|high]`. Free tier per model (checked 05.12 by response headers): 1000 requests/day, 8000 tokens/min — enough for ~100 answers a day; the runner waits out the per-minute limit and stops on the daily one, printing the `--only` list to resume. On our 24 answers of 04–05.12: Qwen agreed with both Gemini judges 24/24 twice in a row; gpt-oss-120b 19/24 (low and medium), all five times wrong and different from pass to pass. Qwen is a preview model, and it is a bad judge for a Qwen arm (same family) |
 | `claude-cli` | your Claude Code subscription | default tiebreak `claude-fable-5-1` |
 
 A judge from the same family as the model under test is a known bias; say so if you publish numbers.
